@@ -7,3 +7,13 @@ kardolus/chatgpt-cli
 assafelovic/gpt-researcher
 Chainlit/chainlit
 gptme/gptme
+# --- big-name projects (added for scale) ---
+open-webui/open-webui
+langgenius/dify
+Aider-AI/aider
+crewAIInc/crewAI
+mem0ai/mem0
+continuedev/continue
+# archived on GitHub, kept in as a test the Scout should reject
+microsoft/autogen
+FlowiseAI/Flowise
