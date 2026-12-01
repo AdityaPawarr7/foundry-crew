@@ -1,0 +1,115 @@
+ llm/default_plugins/concentrate_models.py | 129 ++++++++++++++++++++++++++++++
+ 1 file changed, 129 insertions(+)
+
+models call fails.  Users can still invoke them if they supply a
++# key at runtime via ``llm -m concentrate/claude-sonnet-4-6 --key …``.
++_FALLBACK_MODELS = [
++    "claude-sonnet-4-6",
++    "auto",
++]
++
++
++def _fetch_concentrate_models(api_key: str) -> list[str]:
++    """Return a list of model-id strings from the Concentrate /v1/models endpoint.
++
++    Returns an empty list (and emits a warning) on any error so that the
++    rest of the plugin can fall back to _FALLBACK_MODELS.
++    """
++    try:
++        with httpx.Client(timeout=10) as client:
++            response = client.get(
++                f"{CONCENTRATE_API_BASE}/models",
++                headers={"Authorization": f"Bearer {api_key}"},
++            )
++            response.raise_for_status()
++            payload = response.json()
++    except httpx.HTTPStatusError as exc:
++        warnings.warn(
++            f"Concentrate: /v1/models returned HTTP {exc.response.status_code} "
++            f"– falling back to built-in model list.",
++            stacklevel=2,
++        )
++        return []
++    except Exception as exc:  # network errors, timeouts, JSON decode errors …
++        warnings.warn(
++            f"Concentrate: could not fetch model list ({exc}) "
++            f"– falling back to built-in model list.",
++            stacklevel=2,
++        )
++        return []
++
++    if not isinstance(payload, dict):
++        warnings.warn(
++            "Concentrate: unexpected /v1/models response format (expected a JSON object) "
++            "– falling back to built-in model list.",
++            stacklevel=2,
++        )
++        return []
++
++    data = payload.get("data")
++    if not isinstance(data, list):
++        warnings.warn(
++            "Concentrate: /v1/models response missing 'data' list "
++            "– falling back to built-in model list.",
++            stacklevel=2,
++        )
++        return []
++
++    model_ids = []
++    for item in data:
++        if isinstance(item, dict) and isinstance(item.get("id"), str):
++            model_ids.append(item["id"])
++
++    return model_ids
++
++
++@hookimpl
++def register_models(register):
++    # Defer importing the Chat/AsyncChat classes so that the openai SDK is
++    # only imported when actually needed (mirrors the pattern in openai_models.py).
++    from llm.default_plugins.openai_models import AsyncChat, Chat
++
++    api_key = os.environ.get(CONCENTRATE_KEY_ENV_VAR, "").strip()
++
++    # Decide which model ids to register.
++    if api_key:
++        model_ids = _fetch_concentrate_models(api_key)
++        if not model_ids:
++            model_ids = list(_FALLBACK_MODELS)
++    else:
++        # No key present – register the well-known fallback models so that
++        # ``llm models`` shows them and users know the provider exists.
++        model_ids = list(_FALLBACK_MODELS)
++
++    for model_id in model_ids:
++        # Prefix the public model id so it doesn't clash with OpenAI models.
++        public_id = f"concentrate/{model_id}"
++
++        sync_model = Chat(
++            model_id=public_id,
++            # Vision / tool / schema support mirrors what Concentrate exposes
++            # through its OpenAI-compatible layer.
++            vision=True,
++            supports_schema=True,
++            supports_tools=True,
++        )
++        sync_model.api_base = CONCENTRATE_API_BASE
++        sync_model.key_env_var = CONCENTRATE_KEY_ENV_VAR
++
++        async_model = AsyncChat(
++            model_id=public_id,
++            vision=True,
++            supports_schema=True,
++            supports_tools=True,
++        )
++        async_model.api_base = CONCENTRATE_API_BASE
++        async_model.key_env_var = CONCENTRATE_KEY_ENV_VAR
++
++        # Convenience alias for the two well-known models.
++        aliases: tuple[str, ...] = ()
++        if model_id == "auto":
++            aliases = ("concentrate-auto",)
++        elif model_id == "claude-sonnet-4-6":
++            aliases = ("concentrate-sonnet",)
++
++        register(sync_model, async_model, aliases=aliases)

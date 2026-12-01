@@ -1,0 +1,19 @@
+{
+  "version": "v2",
+  "notes": "Fixes from v1 eval: Adapter sees its previous patch and is told the repo resets; verifier returns closest-line hints; orchestrator keeps the best verified round; 20k-char file context; real Concentrate model list; stronger Reviewer (Sonnet) with Concentrate facts, the original files and a strict checklist",
+  "models": {
+    "scout": "claude-haiku-4-5",
+    "recon": "claude-haiku-4-5",
+    "adapter": "claude-sonnet-4-6",
+    "reviewer": "claude-sonnet-4-6"
+  },
+  "max_rounds": 3,
+  "excerpt_chars": 20000,
+  "max_target_files": 3,
+  "reviewer_min_score": 8,
+  "show_previous_patch": true,
+  "verifier_hints": true,
+  "keep_best": true,
+  "include_model_list": true,
+  "reviewer_sees_files": true
+}

@@ -1,0 +1,83 @@
+ llm/default_plugins/concentrate_models.py | 61 +++++++++++++++++++++++++++++++
+ llm/plugins.py                            |  1 +
+ 2 files changed, 62 insertions(+)
+
+diff --git a/llm/default_plugins/concentrate_models.py b/llm/default_plugins/concentrate_models.py
+new file mode 100644
+index 0000000..c123619
+--- /dev/null
++++ b/llm/default_plugins/concentrate_models.py
+@@ -0,0 +1,61 @@
++"""Concentrate AI provider plugin for llm.
++
++Base URL : https://api.concentrate.ai/v1
++Auth     : Authorization: Bearer <CONCENTRATE_API_KEY>
++API      : OpenAI-compatible /v1/chat/completions
++
++Enable:
++  export CONCENTRATE_API_KEY=<your-key>
++  llm -m concentrate/auto "Hello"
++"""
++
++from llm import hookimpl
++from llm.default_plugins.openai_models import Chat, AsyncChat
++
++CONCENTRATE_API_BASE = "https://api.concentrate.ai/v1"
++
++# Models sourced from GET /v1/models on Concentrate.
++# Use model id "auto" to let Concentrate pick the best available model.
++CONCENTRATE_MODELS = [
++    ("auto",              ("concentrate-auto",)),
++    ("claude-sonnet-5-5", ()),
++    ("claude-sonnet-5",   ()),
++    ("claude-sonnet-4-6", ()),
++    ("claude-sonnet-4-5", ()),
++    ("claude-haiku-5-5",  ()),
++    ("claude-haiku-4-5",  ()),
++    ("gpt-5.4-pro",       ()),
++    ("gpt-5.4",           ()),
++    ("gpt-5.4-mini",      ()),
++    ("gpt-5.4-nano",      ()),
++    ("gpt-4.1",           ()),
++    ("gpt-4.1-mini",      ()),
++    ("gemini-2.5-pro",    ()),
++    ("gemini-2.5-flash",  ()),
++    ("gemini-2.5-flash-lite", ()),
++]
++
++
++def _make_model(model_name, sync=True):
++    """Return a Chat or AsyncChat instance pre-configured for Concentrate."""
++    klass = Chat if sync else AsyncChat
++    # Prefix the llm model-id so it doesn't clash with native OpenAI models
++    # that share the same name (e.g. gpt-4.1).
++    model_id = f"concentrate/{model_name}"
++    m = klass(
++        model_id=model_id,
++        model_name=model_name,
++        api_base=CONCENTRATE_API_BASE,
++    )
++    # Override the key lookup so the OpenAI key is never used by accident.
++    m.needs_key = "concentrate"
++    m.key_env_var = "CONCENTRATE_API_KEY"
++    return m
++
++
++@hookimpl
++def register_models(register):
++    for model_name, aliases in CONCENTRATE_MODELS:
++        sync_model = _make_model(model_name, sync=True)
++        async_model = _make_model(model_name, sync=False)
++        register(sync_model, async_model, aliases=aliases)
+diff --git a/llm/plugins.py b/llm/plugins.py
+index 49a134d..520e208 100644
+--- a/llm/plugins.py
++++ b/llm/plugins.py
+@@ -9,6 +9,7 @@ from . import hookspecs
+ 
+ DEFAULT_PLUGINS = (
+     "llm.default_plugins.openai_models",
++    "llm.default_plugins.concentrate_models",
+     "llm.default_plugins.default_tools",
+ )
+ 

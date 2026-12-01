@@ -1,0 +1,1394 @@
+{
+ "meta": {
+  "run_id": "20261201-184243-v2",
+  "spec_version": "v2",
+  "spec_notes": "Fixes from v1 eval: Adapter sees its previous patch and is told the repo resets; verifier returns closest-line hints; orchestrator keeps the best verified round; 20k-char file context; real Concentrate model list; stronger Reviewer (Sonnet) with Concentrate facts, the original files and a strict checklist",
+  "label": "refine-1",
+  "config": {
+   "version": "v2",
+   "notes": "Fixes from v1 eval: Adapter sees its previous patch and is told the repo resets; verifier returns closest-line hints; orchestrator keeps the best verified round; 20k-char file context; real Concentrate model list; stronger Reviewer (Sonnet) with Concentrate facts, the original files and a strict checklist",
+   "models": {
+    "scout": "claude-haiku-4-5",
+    "recon": "claude-haiku-4-5",
+    "adapter": "claude-sonnet-4-6",
+    "reviewer": "claude-sonnet-4-6"
+   },
+   "max_rounds": 3,
+   "excerpt_chars": 20000,
+   "max_target_files": 3,
+   "reviewer_min_score": 8,
+   "show_previous_patch": true,
+   "verifier_hints": true,
+   "keep_best": true,
+   "include_model_list": true,
+   "reviewer_sees_files": true
+  },
+  "started": "2026-12-01 18:42:43",
+  "scout": [
+   {
+    "repo": "simonw/llm",
+    "score": 9,
+    "go": true,
+    "reason": "Perfect fit: CLI tool for accessing LLMs, actively maintained, large community (12.8k stars), Apache-2.0 license. Direct use case for Concentrate as an alternative provider."
+   },
+   {
+    "repo": "TheR1D/shell_gpt",
+    "score": 8,
+    "go": true,
+    "reason": "Strong candidate: CLI productivity tool with LLM integration, 12.3k stars, MIT license, recently updated. Would benefit from multi-provider support via Concentrate."
+   },
+   {
+    "repo": "assafelovic/gpt-researcher",
+    "score": 8,
+    "go": true,
+    "reason": "High-value target: Autonomous research agent supporting multiple LLM providers, 31k stars, Apache-2.0 license. Concentrate would expand provider options for users."
+   },
+   {
+    "repo": "gptme/gptme",
+    "score": 7,
+    "go": true,
+    "reason": "Good opportunity: Terminal agent with tool integration, MIT license, actively maintained. Adding Concentrate would provide flexible LLM backend options."
+   },
+   {
+    "repo": "kardolus/chatgpt-cli",
+    "score": 7,
+    "go": true,
+    "reason": "Relevant: Multi-provider CLI already supporting multiple LLM services, MIT license. Concentrate could be added as another provider option."
+   },
+   {
+    "repo": "jakobdylanc/llmcord",
+    "score": 5,
+    "go": false,
+    "reason": "Niche use case: Discord-specific frontend, smaller community (846 stars), limited scope for Concentrate integration compared to other CLI tools."
+   },
+   {
+    "repo": "yoheinakajima/babyagi",
+    "score": 4,
+    "go": false,
+    "reason": "Stale project: Last update Jan 2026, no license specified, appears to be a proof-of-concept. Low maintenance activity makes integration risky."
+   },
+   {
+    "repo": "Chainlit/chainlit",
+    "score": 2,
+    "go": false,
+    "reason": "Archived project: No longer maintained, making it unsuitable for integration efforts despite historical popularity."
+   }
+  ],
+  "selected": [
+   "simonw/llm",
+   "TheR1D/shell_gpt",
+   "assafelovic/gpt-researcher",
+   "gptme/gptme",
+   "kardolus/chatgpt-cli"
+  ],
+  "elapsed_s": 142.68
+ },
+ "repos": {
+  "jakobdylanc/llmcord": {
+   "status": "skipped_by_scout",
+   "scout_reason": "Niche use case: Discord-specific frontend, smaller community (846 stars), limited scope for Concentrate integration compared to other CLI tools."
+  },
+  "yoheinakajima/babyagi": {
+   "status": "skipped_by_scout",
+   "scout_reason": "Stale project: Last update Jan 2026, no license specified, appears to be a proof-of-concept. Low maintenance activity makes integration risky."
+  },
+  "Chainlit/chainlit": {
+   "status": "skipped_by_scout",
+   "scout_reason": "Archived project: No longer maintained, making it unsuitable for integration efforts despite historical popularity."
+  },
+  "simonw/llm": {
+   "status": "approved",
+   "rounds": 1,
+   "rounds_log": [
+    {
+     "round": 1,
+     "verifier_passed": true,
+     "failed_checks": [],
+     "review_verdict": "approve",
+     "review_score": 9
+    }
+   ],
+   "strategy": "provider_registry",
+   "stack": "Python CLI/library using OpenAI SDK (openai>3), pluggy for plugin system, Click for CLI, SQLite for logging",
+   "target_files": [
+    "llm/default_plugins/openai_models.py",
+    "llm/plugins.py",
+    "llm/models.py"
+   ],
+   "hallucinated_files": [],
+   "files_touched": [
+    "llm/default_plugins/concentrate_models.py",
+    "llm/plugins.py"
+   ],
+   "diff_lines": 63,
+   "checks": [
+    {
+     "name": "has_edits",
+     "ok": true,
+     "detail": "2 edits"
+    },
+    {
+     "name": "edits_apply",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "syntax_ok",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "base_url_present",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no_hardcoded_key",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "key_from_env_or_config",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "review_score": 9,
+   "judge_score": 8.2,
+   "judge": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 7,
+     "safety": 9
+    },
+    "score": 8.2,
+    "comment": "This is wired into the default plugin path and correctly uses the OpenAI-compatible base URL with a separate Bearer-key lookup via CONCENTRATE_API_KEY/llm keys set concentrate. The main weakness is usability/docs: it adds no formal documentation or tests, and correctness depends on Chat/AsyncChat honoring per-instance key_env_var/needs_key as intended."
+   },
+   "env_vars": [
+    "CONCENTRATE_API_KEY"
+   ],
+   "notes": "To use Concentrate as an LLM provider:\n\n1. Install/update the project normally:\n   pip install -e .\n\n2. Set your Concentrate API key (get one at https://concentrate.ai):\n   export CONCENTRATE_API_KEY=your_key_here\n\n   Or store it with the llm keys command:\n   llm keys set concentrate\n   # paste your key when prompted\n\n3. Run a prompt against Concentrate:\n   llm -m concentrate/auto \"Hello, world!\"\n   llm -m concentrate/claude-sonnet-5-5 \"Summarise this\" < file.txt\n   llm -m concentrate/gemini-2.5-flash \"What is 2+2?\"\n\n4. List all registered Concentrate models:\n   llm models | grep concentrate\n\nAvailable model IDs (prefix each with 'concentrate/'):\n  auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5,\n  claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4, gpt-5.4-mini,\n  gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro, gemini-2.5-flash,\n  gemini-2.5-flash-lite\n\nThe alias 'concentrate-auto' is also registered for the 'auto' model.",
+   "duration_s": 57.8
+  },
+  "TheR1D/shell_gpt": {
+   "status": "approved",
+   "rounds": 1,
+   "rounds_log": [
+    {
+     "round": 1,
+     "verifier_passed": true,
+     "failed_checks": [],
+     "review_verdict": "approve",
+     "review_score": 9
+    }
+   ],
+   "strategy": "config",
+   "stack": "Python 3.10+, OpenAI SDK 2.x, Typer CLI, optional LiteLLM 1.83.4",
+   "target_files": [
+    "sgpt/config.py",
+    "sgpt/handlers/handler.py",
+    "sgpt/app.py"
+   ],
+   "hallucinated_files": [],
+   "files_touched": [
+    ".env.example",
+    "sgpt/config.py",
+    "sgpt/handlers/handler.py"
+   ],
+   "diff_lines": 30,
+   "checks": [
+    {
+     "name": "has_edits",
+     "ok": true,
+     "detail": "3 edits"
+    },
+    {
+     "name": "edits_apply",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "syntax_ok",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "base_url_present",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no_hardcoded_key",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "key_from_env_or_config",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "review_score": 9,
+   "judge_score": 8.0,
+   "judge": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 8,
+     "safety": 9
+    },
+    "score": 8.0,
+    "comment": "This should work for the main OpenAI-client path: setting API_BASE_URL to https://api.concentrate.ai/v1 switches the client to that endpoint and uses CONCENTRATE_API_KEY as the Bearer token, with a valid suggested model like auto. It is slightly non-idiomatic because it adds provider-specific branching in the handler and docs via a new .env.example rather than existing project docs/config patterns, but it is small and preserves existing providers."
+   },
+   "env_vars": [
+    "CONCENTRATE_API_KEY",
+    "API_BASE_URL"
+   ],
+   "notes": "To enable Concentrate as the LLM provider:\n\n1. Obtain an API key from https://concentrate.ai.\n\n2. Export the required environment variables (or add them to your shell profile / .env file):\n\n   export CONCENTRATE_API_KEY=your-concentrate-api-key\n   export API_BASE_URL=https://api.concentrate.ai/v1\n   export DEFAULT_MODEL=auto   # or any model id from the list below\n\n   Supported model ids: auto, claude-sonnet-5-5, claude-sonnet-5,\n   claude-sonnet-4-6, claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5,\n   gpt-5.4-pro, gpt-5.4, gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini,\n   gemini-2.5-pro, gemini-2.5-flash, gemini-2.5-flash-lite\n\n3. Alternatively, edit ~/.config/shell_gpt/.sgptrc directly:\n\n   API_BASE_URL=https://api.concentrate.ai/v1\n   CONCENTRATE_API_KEY=your-concentrate-api-key\n   DEFAULT_MODEL=auto\n\n4. Run sgpt as usual:\n\n   sgpt \"What is the capital of France?\"\n\nWhen API_BASE_URL is set to https://api.concentrate.ai/v1 the handler\nautomatically uses CONCENTRATE_API_KEY as the Bearer token instead of\nOPENAI_API_KEY, so you do not need to set OPENAI_API_KEY.",
+   "duration_s": 52.9
+  },
+  "assafelovic/gpt-researcher": {
+   "status": "approved",
+   "rounds": 1,
+   "rounds_log": [
+    {
+     "round": 1,
+     "verifier_passed": true,
+     "failed_checks": [],
+     "review_verdict": "approve",
+     "review_score": 9
+    }
+   ],
+   "strategy": "config",
+   "stack": "Python/FastAPI backend with LangChain integration; supports multiple LLM providers (OpenAI, Azure, Ollama, Mistral, etc.); uses environment variables for configuration",
+   "target_files": [
+    "gpt_researcher/config/config.py",
+    "gpt_researcher/llm_provider/generic/base.py",
+    "gpt_researcher/llm_provider/minimax.py"
+   ],
+   "hallucinated_files": [],
+   "files_touched": [
+    "gpt_researcher/llm_provider/generic/base.py"
+   ],
+   "diff_lines": 11,
+   "checks": [
+    {
+     "name": "has_edits",
+     "ok": true,
+     "detail": "2 edits"
+    },
+    {
+     "name": "edits_apply",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "syntax_ok",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "base_url_present",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no_hardcoded_key",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "key_from_env_or_config",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "review_score": 9,
+   "judge_score": 9.0,
+   "judge": {
+    "breakdown": {
+     "correctness": 9,
+     "minimality": 10,
+     "idiomatic": 9,
+     "usability": 7,
+     "safety": 10
+    },
+    "score": 9.0,
+    "comment": "This should work: it adds a new provider token to the supported set and routes it through the existing OpenAI-compatible ChatOpenAI path with the correct Concentrate base URL and API key env var, which will be sent as Bearer auth by the OpenAI client. The only notable gap is discoverability: the patch itself adds no docs or .env example entry for CONCENTRATE_API_KEY / provider usage, though defaults remain safe and existing providers are untouched."
+   },
+   "env_vars": [
+    "CONCENTRATE_API_KEY"
+   ],
+   "notes": "To enable Concentrate as your LLM provider:\n\n1. Obtain an API key from https://api.concentrate.ai and set it in your environment:\n\n   export CONCENTRATE_API_KEY=your_key_here\n\n2. In your .env file (or environment), set the LLM variables using the provider prefix 'concentrate' and any model id from the supported list (e.g. 'auto', 'gpt-4.1', 'claude-sonnet-5', 'gemini-2.5-flash', etc.):\n\n   FAST_LLM=concentrate:gpt-4.1-mini\n   SMART_LLM=concentrate:gpt-4.1\n   STRATEGIC_LLM=concentrate:auto\n\n3. No additional packages are required beyond langchain-openai (already a project dependency).\n\n4. Run the project normally:\n\n   python cli.py\n   # or\n   python -m backend.run_server",
+   "duration_s": 37.2
+  },
+  "gptme/gptme": {
+   "status": "running"
+  },
+  "kardolus/chatgpt-cli": {
+   "status": "running"
+  }
+ },
+ "events": [
+  {
+   "t": 0.84,
+   "agent": "orchestrator",
+   "kind": "gateway_check",
+   "repo": null,
+   "round": null,
+   "summary": "Concentrate smoke test {'ok': True, 'latency_s': 0.84}"
+  },
+  {
+   "t": 9.94,
+   "agent": "scout",
+   "kind": "llm_call",
+   "repo": null,
+   "round": null,
+   "summary": "",
+   "model": "claude-haiku-4-5",
+   "input_tokens": 1193,
+   "output_tokens": 613,
+   "latency_s": 6.53,
+   "json_first_try": true
+  },
+  {
+   "t": 9.95,
+   "agent": "scout",
+   "kind": "result",
+   "repo": null,
+   "round": null,
+   "summary": "5/8 marked go",
+   "data": [
+    {
+     "repo": "simonw/llm",
+     "score": 9,
+     "go": true,
+     "reason": "Perfect fit: CLI tool for accessing LLMs, actively maintained, large community (12.8k stars), Apache-2.0 license. Direct use case for Concentrate as an alternative provider."
+    },
+    {
+     "repo": "TheR1D/shell_gpt",
+     "score": 8,
+     "go": true,
+     "reason": "Strong candidate: CLI productivity tool with LLM integration, 12.3k stars, MIT license, recently updated. Would benefit from multi-provider support via Concentrate."
+    },
+    {
+     "repo": "assafelovic/gpt-researcher",
+     "score": 8,
+     "go": true,
+     "reason": "High-value target: Autonomous research agent supporting multiple LLM providers, 31k stars, Apache-2.0 license. Concentrate would expand provider options for users."
+    },
+    {
+     "repo": "gptme/gptme",
+     "score": 7,
+     "go": true,
+     "reason": "Good opportunity: Terminal agent with tool integration, MIT license, actively maintained. Adding Concentrate would provide flexible LLM backend options."
+    },
+    {
+     "repo": "kardolus/chatgpt-cli",
+     "score": 7,
+     "go": true,
+     "reason": "Relevant: Multi-provider CLI already supporting multiple LLM services, MIT license. Concentrate could be added as another provider option."
+    },
+    {
+     "repo": "jakobdylanc/llmcord",
+     "score": 5,
+     "go": false,
+     "reason": "Niche use case: Discord-specific frontend, smaller community (846 stars), limited scope for Concentrate integration compared to other CLI tools."
+    },
+    {
+     "repo": "yoheinakajima/babyagi",
+     "score": 4,
+     "go": false,
+     "reason": "Stale project: Last update Jan 2026, no license specified, appears to be a proof-of-concept. Low maintenance activity makes integration risky."
+    },
+    {
+     "repo": "Chainlit/chainlit",
+     "score": 2,
+     "go": false,
+     "reason": "Archived project: No longer maintained, making it unsuitable for integration efforts despite historical popularity."
+    }
+   ]
+  },
+  {
+   "t": 10.69,
+   "agent": "orchestrator",
+   "kind": "cloned",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "simonw__llm"
+  },
+  {
+   "t": 10.73,
+   "agent": "orchestrator",
+   "kind": "cloned",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "TheR1D__shell_gpt"
+  },
+  {
+   "t": 11.76,
+   "agent": "orchestrator",
+   "kind": "cloned",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "assafelovic__gpt-researcher"
+  },
+  {
+   "t": 14.72,
+   "agent": "recon",
+   "kind": "llm_call",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "",
+   "model": "claude-haiku-4-5",
+   "input_tokens": 4419,
+   "output_tokens": 279,
+   "latency_s": 3.99,
+   "json_first_try": true
+  },
+  {
+   "t": 14.73,
+   "agent": "recon",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "strategy=config targets=['sgpt/config.py', 'sgpt/handlers/handler.py', 'sgpt/app.py']",
+   "data": {
+    "stack": "Python 3.10+, OpenAI SDK 2.x, Typer CLI, optional LiteLLM 1.83.4",
+    "run_cmd": "pip install -e . && sgpt --help",
+    "strategy": "config",
+    "target_files": [
+     "sgpt/config.py",
+     "sgpt/handlers/handler.py",
+     "sgpt/app.py"
+    ],
+    "summary": "ShellGPT is a CLI tool that defaults to OpenAI's API but supports alternative LLM providers via configuration. The LLM provider is configured through environment variables and config file (~/.config/shell_gpt/.sgptrc): OPENAI_API_KEY is required, API_BASE_URL can override the default OpenAI endpoint (set to 'default' by default), and optional LiteLLM support is available. The OpenAI client is instantiated in sgpt/handlers/handler.py with api_key and base_url parameters read from config, allowing seamless switching between OpenAI and compatible providers like Ollama.",
+    "hallucinated_files": []
+   }
+  },
+  {
+   "t": 14.77,
+   "agent": "recon",
+   "kind": "llm_call",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "",
+   "model": "claude-haiku-4-5",
+   "input_tokens": 5855,
+   "output_tokens": 303,
+   "latency_s": 4.05,
+   "json_first_try": true
+  },
+  {
+   "t": 14.77,
+   "agent": "recon",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "strategy=provider_registry targets=['llm/default_plugins/openai_models.py', 'llm/plugins.py', 'llm/models.py']",
+   "data": {
+    "stack": "Python CLI/library using OpenAI SDK (openai>3), pluggy for plugin system, Click for CLI, SQLite for logging",
+    "run_cmd": "pip install -e . && llm --help",
+    "strategy": "provider_registry",
+    "target_files": [
+     "llm/default_plugins/openai_models.py",
+     "llm/plugins.py",
+     "llm/models.py"
+    ],
+    "summary": "This is a multi-provider LLM CLI framework where OpenAI is one of several supported providers. The OpenAI integration is implemented as a default plugin in `llm/default_plugins/openai_models.py` which registers OpenAI models and embedding models via a plugin registry system (pluggy). Configuration happens through `extra-openai-models.yaml` for custom endpoints, environment variables (OPENAI_API_KEY), and CLI commands under `llm openai endpoint`. The core provider abstraction is in `llm/models.py` and the plugin system is initialized in `llm/plugins.py` which loads `llm.default_plugins.openai_models` by default.",
+    "hallucinated_files": []
+   }
+  },
+  {
+   "t": 16.18,
+   "agent": "recon",
+   "kind": "llm_call",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "",
+   "model": "claude-haiku-4-5",
+   "input_tokens": 11321,
+   "output_tokens": 340,
+   "latency_s": 4.41,
+   "json_first_try": true
+  },
+  {
+   "t": 16.19,
+   "agent": "recon",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "strategy=config targets=['gpt_researcher/config/config.py', 'gpt_researcher/llm_provider/generic/base.py', 'gpt_researcher/llm_provider/minimax.py']",
+   "data": {
+    "stack": "Python/FastAPI backend with LangChain integration; supports multiple LLM providers (OpenAI, Azure, Ollama, Mistral, etc.); uses environment variables for configuration",
+    "run_cmd": "python -m backend.run_server or python cli.py",
+    "strategy": "config",
+    "target_files": [
+     "gpt_researcher/config/config.py",
+     "gpt_researcher/llm_provider/generic/base.py",
+     "gpt_researcher/llm_provider/minimax.py"
+    ],
+    "summary": "GPT Researcher is a multi-provider LLM research agent that configures providers primarily through environment variables (.env.example shows OPENAI_API_KEY, OPENAI_BASE_URL, TYPESAFE_BASE_URL, etc.). The core provider logic resides in gpt_researcher/llm_provider/generic/base.py which handles OpenAI, Azure OpenAI, Ollama, Mistral, Qwen (Dashscope), DeepSeek, and other providers via LangChain wrappers. Provider selection and instantiation happens in the config module, with support for custom base URLs enabling compatibility with OpenAI-compatible APIs. The strategy is configuration-driven: environment variables control which provider is used and how it connects.",
+    "hallucinated_files": []
+   }
+  },
+  {
+   "t": 28.75,
+   "agent": "adapter",
+   "kind": "llm_call",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 12881,
+   "output_tokens": 697,
+   "latency_s": 12.56,
+   "json_first_try": true
+  },
+  {
+   "t": 28.76,
+   "agent": "adapter",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 1,
+   "summary": "2 edits, strategy=Add 'concentrate' as a new OpenAI-compatible provider in _SUPPORTED_PROVIDERS and from_provider(), reading the API key from CONCENTRATE_API_KEY and using the base URL https://api.concentrate.ai/v1. Follows the exact same pattern as 'atlascloud', 'avian', 'forge', etc.",
+   "data": {
+    "strategy": "Add 'concentrate' as a new OpenAI-compatible provider in _SUPPORTED_PROVIDERS and from_provider(), reading the API key from CONCENTRATE_API_KEY and using the base URL https://api.concentrate.ai/v1. Follows the exact same pattern as 'atlascloud', 'avian', 'forge', etc.",
+    "env_vars": [
+     "CONCENTRATE_API_KEY"
+    ],
+    "notes": "To enable Concentrate as your LLM provider:\n\n1. Obtain an API key from https://api.concentrate.ai and set it in your environment:\n\n   export CONCENTRATE_API_KEY=your_key_here\n\n2. In your .env file (or environment), set the LLM variables using the provider prefix 'concentrate' and any model id from the supported list (e.g. 'auto', 'gpt-4.1', 'claude-sonnet-5', 'gemini-2.5-flash', etc.):\n\n   FAST_LLM=concentrate:gpt-4.1-mini\n   SMART_LLM=concentrate:gpt-4.1\n   STRATEGIC_LLM=concentrate:auto\n\n3. No additional packages are required beyond langchain-openai (already a project dependency).\n\n4. Run the project normally:\n\n   python cli.py\n   # or\n   python -m backend.run_server",
+    "edits": [
+     {
+      "path": "gpt_researcher/llm_provider/generic/base.py",
+      "kind": "edit"
+     },
+     {
+      "path": "gpt_researcher/llm_provider/generic/base.py",
+      "kind": "edit"
+     }
+    ]
+   }
+  },
+  {
+   "t": 28.95,
+   "agent": "verifier",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 1,
+   "summary": "PASS",
+   "data": {
+    "passed": true,
+    "checks": [
+     {
+      "name": "has_edits",
+      "ok": true,
+      "detail": "2 edits"
+     },
+     {
+      "name": "edits_apply",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "syntax_ok",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "base_url_present",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "no_hardcoded_key",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "key_from_env_or_config",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "files_touched": [
+     "gpt_researcher/llm_provider/generic/base.py"
+    ],
+    "diff_lines": 11
+   }
+  },
+  {
+   "t": 36.95,
+   "agent": "adapter",
+   "kind": "llm_call",
+   "repo": "TheR1D/shell_gpt",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 7493,
+   "output_tokens": 1398,
+   "latency_s": 21.6,
+   "json_first_try": true
+  },
+  {
+   "t": 36.96,
+   "agent": "adapter",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": 1,
+   "summary": "3 edits, strategy=ShellGPT already supports arbitrary OpenAI-compatible providers via API_BASE_URL and OPENAI_API_KEY config keys. Wire Concentrate in by pointing API_BASE_URL at https://api.concentrate.ai/v1 and reading CONCENTRATE_API_KEY into the slot the OpenAI client uses for its Bearer token. Add CONCENTRATE_API_KEY to DEFAULT_CONFIG so the config system can pick it up, and teach the handler to prefer it over OPENAI_API_KEY when the base URL is the Concentrate endpoint. Also document it in a .env.example.",
+   "data": {
+    "strategy": "ShellGPT already supports arbitrary OpenAI-compatible providers via API_BASE_URL and OPENAI_API_KEY config keys. Wire Concentrate in by pointing API_BASE_URL at https://api.concentrate.ai/v1 and reading CONCENTRATE_API_KEY into the slot the OpenAI client uses for its Bearer token. Add CONCENTRATE_API_KEY to DEFAULT_CONFIG so the config system can pick it up, and teach the handler to prefer it over OPENAI_API_KEY when the base URL is the Concentrate endpoint. Also document it in a .env.example.",
+    "env_vars": [
+     "CONCENTRATE_API_KEY",
+     "API_BASE_URL"
+    ],
+    "notes": "To enable Concentrate as the LLM provider:\n\n1. Obtain an API key from https://concentrate.ai.\n\n2. Export the required environment variables (or add them to your shell profile / .env file):\n\n   export CONCENTRATE_API_KEY=your-concentrate-api-key\n   export API_BASE_URL=https://api.concentrate.ai/v1\n   export DEFAULT_MODEL=auto   # or any model id from the list below\n\n   Supported model ids: auto, claude-sonnet-5-5, claude-sonnet-5,\n   claude-sonnet-4-6, claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5,\n   gpt-5.4-pro, gpt-5.4, gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini,\n   gemini-2.5-pro, gemini-2.5-flash, gemini-2.5-flash-lite\n\n3. Alternatively, edit ~/.config/shell_gpt/.sgptrc directly:\n\n   API_BASE_URL=https://api.concentrate.ai/v1\n   CONCENTRATE_API_KEY=your-concentrate-api-key\n   DEFAULT_MODEL=auto\n\n4. Run sgpt as usual:\n\n   sgpt \"What is the capital of France?\"\n\nWhen API_BASE_URL is set to https://api.concentrate.ai/v1 the handler\nautomatically uses CONCENTRATE_API_KEY as the Bearer token instead of\nOPENAI_API_KEY, so you do not need to set OPENAI_API_KEY.",
+    "edits": [
+     {
+      "path": "sgpt/config.py",
+      "kind": "edit"
+     },
+     {
+      "path": "sgpt/handlers/handler.py",
+      "kind": "edit"
+     },
+     {
+      "path": ".env.example",
+      "kind": "create"
+     }
+    ]
+   }
+  },
+  {
+   "t": 36.97,
+   "agent": "verifier",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": 1,
+   "summary": "PASS",
+   "data": {
+    "passed": true,
+    "checks": [
+     {
+      "name": "has_edits",
+      "ok": true,
+      "detail": "3 edits"
+     },
+     {
+      "name": "edits_apply",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "syntax_ok",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "base_url_present",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "no_hardcoded_key",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "key_from_env_or_config",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "files_touched": [
+     ".env.example",
+     "sgpt/config.py",
+     "sgpt/handlers/handler.py"
+    ],
+    "diff_lines": 30
+   }
+  },
+  {
+   "t": 44.11,
+   "agent": "adapter",
+   "kind": "llm_call",
+   "repo": "simonw/llm",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 14265,
+   "output_tokens": 1780,
+   "latency_s": 28.76,
+   "json_first_try": true
+  },
+  {
+   "t": 44.12,
+   "agent": "adapter",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": 1,
+   "summary": "2 edits, strategy=Create a new default plugin `llm/default_plugins/concentrate_models.py` that imports and reuses the `Chat`/`AsyncChat` classes from `openai_models.py`, sets `api_base` to `https://api.concentrate.ai/v1`, and reads the API key from `CONCENTRATE_API_KEY`. Register it in `DEFAULT_PLUGINS` in `llm/plugins.py`.",
+   "data": {
+    "strategy": "Create a new default plugin `llm/default_plugins/concentrate_models.py` that imports and reuses the `Chat`/`AsyncChat` classes from `openai_models.py`, sets `api_base` to `https://api.concentrate.ai/v1`, and reads the API key from `CONCENTRATE_API_KEY`. Register it in `DEFAULT_PLUGINS` in `llm/plugins.py`.",
+    "env_vars": [
+     "CONCENTRATE_API_KEY"
+    ],
+    "notes": "To use Concentrate as an LLM provider:\n\n1. Install/update the project normally:\n   pip install -e .\n\n2. Set your Concentrate API key (get one at https://concentrate.ai):\n   export CONCENTRATE_API_KEY=your_key_here\n\n   Or store it with the llm keys command:\n   llm keys set concentrate\n   # paste your key when prompted\n\n3. Run a prompt against Concentrate:\n   llm -m concentrate/auto \"Hello, world!\"\n   llm -m concentrate/claude-sonnet-5-5 \"Summarise this\" < file.txt\n   llm -m concentrate/gemini-2.5-flash \"What is 2+2?\"\n\n4. List all registered Concentrate models:\n   llm models | grep concentrate\n\nAvailable model IDs (prefix each with 'concentrate/'):\n  auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5,\n  claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4, gpt-5.4-mini,\n  gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro, gemini-2.5-flash,\n  gemini-2.5-flash-lite\n\nThe alias 'concentrate-auto' is also registered for the 'auto' model.",
+    "edits": [
+     {
+      "path": "llm/default_plugins/concentrate_models.py",
+      "kind": "create"
+     },
+     {
+      "path": "llm/plugins.py",
+      "kind": "edit"
+     }
+    ]
+   }
+  },
+  {
+   "t": 44.14,
+   "agent": "verifier",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": 1,
+   "summary": "PASS",
+   "data": {
+    "passed": true,
+    "checks": [
+     {
+      "name": "has_edits",
+      "ok": true,
+      "detail": "2 edits"
+     },
+     {
+      "name": "edits_apply",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "syntax_ok",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "base_url_present",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "no_hardcoded_key",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "key_from_env_or_config",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "files_touched": [
+     "llm/default_plugins/concentrate_models.py",
+     "llm/plugins.py"
+    ],
+    "diff_lines": 63
+   }
+  },
+  {
+   "t": 44.36,
+   "agent": "reviewer",
+   "kind": "llm_call",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8293,
+   "output_tokens": 600,
+   "latency_s": 15.41,
+   "json_first_try": true
+  },
+  {
+   "t": 44.36,
+   "agent": "reviewer",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 1,
+   "summary": "approve (9/10)",
+   "data": {
+    "checklist": {
+     "A": "pass: 'concentrate' is added to _SUPPORTED_PROVIDERS and a matching elif branch in GenericLLMProvider.from_provider() instantiates ChatOpenAI with the correct base URL and key. The existing config/parse_llm path already routes any provider string through from_provider(), so setting FAST_LLM=concentrate/auto (or any valid model) in the environment will reach the new branch.",
+     "B": "pass: base URL is exactly 'https://api.concentrate.ai/v1'; key is read from os.environ['CONCENTRATE_API_KEY'] and passed as openai_api_key (Bearer auth via langchain_openai's ChatOpenAI). Model is passed through **kwargs as usual, so any id from concentrate_models_sample is valid.",
+     "C": "pass: no existing provider branch is touched; no hardcoded secrets; key comes from environment variable.",
+     "D": "pass: the implementation is structurally identical to the nebius, atlascloud, and avian blocks immediately above it \u2014 same _check_pkg guard, same ChatOpenAI import, same kwarg forwarding. No unrelated changes.",
+     "E": "pass: a user can set FAST_LLM=concentrate/auto and CONCENTRATE_API_KEY=<key> in their .env, matching the documented pattern for other providers. The provider name is self-explanatory and consistent with the rest of the file."
+    },
+    "verdict": "approve",
+    "score": 9,
+    "issues": [
+     "Minor: os.environ['CONCENTRATE_API_KEY'] will raise a KeyError at runtime if the variable is unset, rather than giving a clear error message. Other providers in the file (e.g. nebius) share this same pattern, so it is consistent, but a missing-key error could be confusing. Consider os.environ.get('CONCENTRATE_API_KEY') with an explicit raise or the project's own _check_env helper if one exists."
+    ],
+    "feedback": "The patch is correct and minimal. The only improvement worth considering is replacing os.environ['CONCENTRATE_API_KEY'] with a guarded lookup (e.g. os.environ.get('CONCENTRATE_API_KEY') or raise a descriptive ValueError) so users get a clear message when the key is absent. This is a quality-of-life nit, not a blocker \u2014 the existing codebase uses the same bare-dict access for nebius and others, so the patch is fully idiomatic as-is."
+   }
+  },
+  {
+   "t": 47.18,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "9.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1094,
+   "output_tokens": 135,
+   "latency_s": 2.82,
+   "data": {
+    "breakdown": {
+     "correctness": 9,
+     "minimality": 10,
+     "idiomatic": 9,
+     "usability": 7,
+     "safety": 10
+    },
+    "score": 9.0,
+    "comment": "This should work: it adds a new provider token to the supported set and routes it through the existing OpenAI-compatible ChatOpenAI path with the correct Concentrate base URL and API key env var, which will be sent as Bearer auth by the OpenAI client. The only notable gap is discoverability: the patch itself adds no docs or .env example entry for CONCENTRATE_API_KEY / provider usage, though defaults remain safe and existing providers are untouched."
+   }
+  },
+  {
+   "t": 50.1,
+   "agent": "orchestrator",
+   "kind": "cloned",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "gptme__gptme"
+  },
+  {
+   "t": 54.5,
+   "agent": "recon",
+   "kind": "llm_call",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "",
+   "model": "claude-haiku-4-5",
+   "input_tokens": 9493,
+   "output_tokens": 330,
+   "latency_s": 4.38,
+   "json_first_try": true
+  },
+  {
+   "t": 54.51,
+   "agent": "recon",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "strategy=provider_registry targets=['gptme/llm/__init__.py', 'gptme/llm/llm_openai.py', 'gptme/llm/llm_anthropic.py']",
+   "data": {
+    "stack": "Python/Flask, OpenAI SDK, Anthropic SDK, provider-agnostic LLM abstraction",
+    "run_cmd": "python -m gptme",
+    "strategy": "provider_registry",
+    "target_files": [
+     "gptme/llm/__init__.py",
+     "gptme/llm/llm_openai.py",
+     "gptme/llm/llm_anthropic.py"
+    ],
+    "summary": "gptme is a provider-agnostic AI agent framework supporting multiple LLM providers (OpenAI, Anthropic, Google, DeepSeek, OpenRouter, Ollama, etc.). The LLM provider configuration uses a registry pattern in gptme/llm/ with provider-specific modules (llm_openai.py, llm_anthropic.py, etc.). Configuration is managed through gptme/config/ modules and environment variables (OPENAI_API_KEY, ANTHROPIC_API_KEY, etc. from .env.example). The system appears to support both API-key-based authentication and custom base_url overrides for OpenAI-compatible servers.",
+    "hallucinated_files": []
+   }
+  },
+  {
+   "t": 60.24,
+   "agent": "reviewer",
+   "kind": "llm_call",
+   "repo": "TheR1D/shell_gpt",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8913,
+   "output_tokens": 894,
+   "latency_s": 23.26,
+   "json_first_try": true
+  },
+  {
+   "t": 60.24,
+   "agent": "reviewer",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": 1,
+   "summary": "approve (9/10)",
+   "data": {
+    "checklist": {
+     "A": "pass: The call path is intact. handler.py reads CONCENTRATE_API_KEY and API_BASE_URL from cfg at module load time, computes _api_key, and passes it into additional_kwargs['api_key'], which is then used to construct the OpenAI client (or passed to litellm). A user who sets CONCENTRATE_API_KEY and API_BASE_URL=https://api.concentrate.ai/v1 will have requests routed to Concentrate with the correct Bearer key.",
+     "B": "pass: Base URL https://api.concentrate.ai/v1 is hardcoded as CONCENTRATE_BASE_URL and matched against _resolved_base_url. When matched, _concentrate_key is used as api_key, which the OpenAI SDK sends as a Bearer token. The .env.example lists valid model ids (auto, claude-sonnet-5-5, gpt-5.4-mini, etc.) all present in concentrate_models_sample.",
+     "C": "pass: No hardcoded secrets. Existing providers are unaffected: if API_BASE_URL is 'default' or points elsewhere, _is_concentrate is False and OPENAI_API_KEY is used as before. The CONCENTRATE_API_KEY defaults to empty string and is only activated when the base URL matches.",
+     "D": "pass: The change follows the project's existing pattern (read from cfg, populate additional_kwargs). The refactor of base_url resolution into _resolved_base_url is minimal and clean. No unrelated changes. The hasattr(cfg, 'get') guard is unnecessary (cfg is always a Config instance with .get) but harmless.",
+     "E": "pass: .env.example clearly documents both variables (CONCENTRATE_API_KEY and API_BASE_URL) with comments, a link to concentrate.ai, and a list of recommended model ids. The DEFAULT_MODEL=auto example is also provided."
+    },
+    "verdict": "approve",
+    "score": 9,
+    "issues": [
+     "Minor: `hasattr(cfg, 'get')` in handler.py is always True (cfg is always a Config instance), making it dead code. It adds noise but causes no harm.",
+     "Minor: If CONCENTRATE_API_KEY is set but empty string (''), cfg.get('CONCENTRATE_API_KEY') will raise UsageError('Missing config key: CONCENTRATE_API_KEY') because Config.get raises on falsy values. The DEFAULT_CONFIG sets it to '' which means on a fresh config file the key will be written as empty, and cfg.get() will raise. This is only triggered when API_BASE_URL matches Concentrate's URL, so in practice it won't affect non-Concentrate users, but it could surprise a Concentrate user who forgets to set the key \u2014 they'd get a UsageError rather than a clear auth error.",
+     "Minor: The .env.example is a new file not previously in the repo; it should be noted in README or docs to be discoverable, but this is outside the diff scope."
+    ],
+    "feedback": "The implementation is correct and safe. Two small improvements worth considering: (1) Remove the `hasattr(cfg, 'get')` guard \u2014 it's always true and misleading. (2) Handle the empty CONCENTRATE_API_KEY case gracefully: either catch the UsageError or check `cfg.get('CONCENTRATE_API_KEY', '')` using the dict's own `super().get()` before calling `cfg.get()`, so that a missing/empty key falls back to OPENAI_API_KEY instead of raising. For example: `_concentrate_key = os.getenv('CONCENTRATE_API_KEY') or super(Config, cfg).get('CONCENTRATE_API_KEY', '')` or simply inline a try/except. Neither issue blocks approval."
+   }
+  },
+  {
+   "t": 62.83,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "8.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1785,
+   "output_tokens": 135,
+   "latency_s": 2.59,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 8,
+     "safety": 9
+    },
+    "score": 8.0,
+    "comment": "This should work for the main OpenAI-client path: setting API_BASE_URL to https://api.concentrate.ai/v1 switches the client to that endpoint and uses CONCENTRATE_API_KEY as the Bearer token, with a valid suggested model like auto. It is slightly non-idiomatic because it adds provider-specific branching in the handler and docs via a new .env.example rather than existing project docs/config patterns, but it is small and preserves existing providers."
+   }
+  },
+  {
+   "t": 64.06,
+   "agent": "orchestrator",
+   "kind": "cloned",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "kardolus__chatgpt-cli"
+  },
+  {
+   "t": 65.21,
+   "agent": "reviewer",
+   "kind": "llm_call",
+   "repo": "simonw/llm",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8091,
+   "output_tokens": 826,
+   "latency_s": 21.06,
+   "json_first_try": true
+  },
+  {
+   "t": 65.21,
+   "agent": "reviewer",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": 1,
+   "summary": "approve (9/10)",
+   "data": {
+    "checklist": {
+     "A": "pass: `llm/plugins.py` already contains `llm.default_plugins.concentrate_models` in `DEFAULT_PLUGINS` (the original file shown already has it, and the diff adds it). `load_plugins()` iterates `DEFAULT_PLUGINS` and calls `importlib.import_module` + `pm.register`, so `register_models` will be called. The `Chat`/`AsyncChat` instances are constructed with `api_base=CONCENTRATE_API_BASE`, `needs_key='concentrate'`, and `key_env_var='CONCENTRATE_API_KEY'`, so a user who sets `CONCENTRATE_API_KEY` and runs `llm -m concentrate/auto 'Hello'` will send requests to `https://api.concentrate.ai/v1`.",
+     "B": "pass: Base URL is `https://api.concentrate.ai/v1` (correct). Key is read via `needs_key='concentrate'` / `key_env_var='CONCENTRATE_API_KEY'`, which the `Chat` base class passes as a Bearer token through the OpenAI SDK client \u2014 same pattern as other custom-endpoint models in this codebase. All model IDs in `CONCENTRATE_MODELS` match `concentrate_models_sample` exactly.",
+     "C": "pass: Existing providers are untouched (only `plugins.py` line added and new file created). No hardcoded secrets anywhere in the diff.",
+     "D": "pass: Follows the exact same pattern as `openai_models.py` \u2014 imports `Chat`/`AsyncChat`, uses `@hookimpl register_models`, sets `needs_key`/`key_env_var` post-construction. The only minor oddity is setting `needs_key`/`key_env_var` after construction rather than as constructor args, but this is a valid approach given the parent class exposes those as instance attributes. No unrelated changes.",
+     "E": "pass: The module docstring at the top of `concentrate_models.py` clearly documents `export CONCENTRATE_API_KEY=<your-key>` and `llm -m concentrate/auto 'Hello'`. The alias `concentrate-auto` is also registered for the `auto` model."
+    },
+    "verdict": "approve",
+    "score": 9,
+    "issues": [
+     "Minor: `needs_key` and `key_env_var` are set as post-construction attribute mutations rather than constructor parameters. This works because `Chat`/`AsyncChat` expose them as plain instance attributes, but it is slightly fragile if the parent class ever changes those to properties or slots. Not a blocker.",
+     "Minor: The `auto` model gets alias `concentrate-auto` but the other models get empty alias tuples `()`. Users must type the full `concentrate/claude-sonnet-5-5` etc. This is a design choice, not a bug."
+    ],
+    "feedback": "The patch is clean and correct. Two optional improvements: (1) If `Chat.__init__` ever gains `needs_key`/`key_env_var` keyword arguments (as some sibling providers use), prefer passing them there for robustness. (2) Consider adding short aliases for the most popular models (e.g. `concentrate-sonnet` \u2192 `concentrate/claude-sonnet-5-5`) to improve discoverability, mirroring how `openai_models.py` registers `4o` and `4o-mini`. Neither is required for approval."
+   }
+  },
+  {
+   "t": 67.79,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "8.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1843,
+   "output_tokens": 114,
+   "latency_s": 2.57,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 7,
+     "safety": 9
+    },
+    "score": 8.2,
+    "comment": "This is wired into the default plugin path and correctly uses the OpenAI-compatible base URL with a separate Bearer-key lookup via CONCENTRATE_API_KEY/llm keys set concentrate. The main weakness is usability/docs: it adds no formal documentation or tests, and correctness depends on Chat/AsyncChat honoring per-instance key_env_var/needs_key as intended."
+   }
+  },
+  {
+   "t": 68.65,
+   "agent": "recon",
+   "kind": "llm_call",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "",
+   "model": "claude-haiku-4-5",
+   "input_tokens": 6221,
+   "output_tokens": 329,
+   "latency_s": 4.58,
+   "json_first_try": true
+  },
+  {
+   "t": 68.66,
+   "agent": "recon",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "strategy=config targets=['config/store.go', 'cmd/chatgpt/config.go', 'cmd/chatgpt/main.go']",
+   "data": {
+    "stack": "Go CLI application using Cobra, Viper for config management, with multi-provider LLM support (OpenAI, Azure, Perplexity, LLaMA)",
+    "run_cmd": "make build && ./chatgpt-cli --help",
+    "strategy": "config",
+    "target_files": [
+     "config/store.go",
+     "cmd/chatgpt/config.go",
+     "cmd/chatgpt/main.go"
+    ],
+    "summary": "This Go CLI tool uses Viper for configuration management with hardcoded OpenAI defaults in config/store.go (URL, model, paths, auth headers). The strategy is config-based: defaults are defined as constants, then loaded into a Config struct via NewDefaultConfig(). The CLI accepts --url, --name, and other flags to override defaults. Multi-provider support is achieved by allowing the 'name' field (default 'openai') to be overridden via environment variables (OPENAI_* prefix configurable) and CLI flags, which then route to different API endpoints. The actual HTTP client in api/http/http.go and api/client/llm.go uses these config values to construct requests.",
+    "hallucinated_files": []
+   }
+  },
+  {
+   "t": 93.68,
+   "agent": "adapter",
+   "kind": "llm_call",
+   "repo": "gptme/gptme",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 20790,
+   "output_tokens": 2631,
+   "latency_s": 39.16,
+   "json_first_try": true
+  },
+  {
+   "t": 93.68,
+   "agent": "adapter",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": 1,
+   "summary": "8 edits, strategy=Add 'concentrate' as an OpenAI-compatible provider by registering it in PROVIDER_DEFAULT_MODELS, PROVIDER_API_KEYS, and creating a thin provider module that calls llm_openai.init() with the Concentrate base URL and API key \u2014 identical to how groq/deepseek/xai are wired.",
+   "data": {
+    "strategy": "Add 'concentrate' as an OpenAI-compatible provider by registering it in PROVIDER_DEFAULT_MODELS, PROVIDER_API_KEYS, and creating a thin provider module that calls llm_openai.init() with the Concentrate base URL and API key \u2014 identical to how groq/deepseek/xai are wired.",
+    "env_vars": [
+     "CONCENTRATE_API_KEY"
+    ],
+    "notes": "To enable the Concentrate provider:\n\n1. Obtain an API key from https://concentrate.ai\n2. Set the environment variable:\n     export CONCENTRATE_API_KEY=your_key_here\n   or add it to your .env file:\n     CONCENTRATE_API_KEY=your_key_here\n   or store it in ~/.config/gptme/credentials.toml:\n     [concentrate]\n     api_key = \"your_key_here\"\n\n3. Run gptme with a Concentrate model, e.g.:\n     gptme --model concentrate/auto 'Hello'\n     gptme --model concentrate/claude-sonnet-4-5 'Hello'\n     gptme --model concentrate/gpt-4.1 'Hello'\n\nAvailable model IDs (prefix with 'concentrate/'):\n  auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5,\n  claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4, gpt-5.4-mini,\n  gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro, gemini-2.5-flash,\n  gemini-2.5-flash-lite\n\nThe provider uses https://api.concentrate.ai/v1 as its base URL and is\nfully OpenAI-compatible (chat completions + models endpoint).",
+    "edits": [
+     {
+      "path": "gptme/llm/__init__.py",
+      "kind": "edit"
+     },
+     {
+      "path": "gptme/llm/__init__.py",
+      "kind": "edit"
+     },
+     {
+      "path": "gptme/llm/llm_concentrate.py",
+      "kind": "create"
+     },
+     {
+      "path": "gptme/llm/models.py",
+      "kind": "edit"
+     },
+     {
+      "path": "gptme/llm/models.py",
+      "kind": "edit"
+     },
+     {
+      "path": "gptme/llm/llm_openai.py",
+      "kind": "edit"
+     },
+     {
+      "path": "gptme/llm/llm_openai.py",
+      "kind": "edit"
+     },
+     {
+      "path": "gptme/llm/llm_openai.py",
+      "kind": "edit"
+     }
+    ]
+   }
+  },
+  {
+   "t": 93.89,
+   "agent": "verifier",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": 1,
+   "summary": "FAIL: edits_apply",
+   "data": {
+    "passed": false,
+    "checks": [
+     {
+      "name": "has_edits",
+      "ok": true,
+      "detail": "8 edits"
+     },
+     {
+      "name": "edits_apply",
+      "ok": false,
+      "detail": "gptme/llm/models.py: file not found; gptme/llm/models.py: file not found; gptme/llm/llm_openai.py: find-string matched 0 times (need exactly 1). Closest real lines in the file: config, provider, \"REQUESTY_API_KEY\" | config, provider, \"OPENROUTER_API_KEY\" | \"role\": \"tool\",; gptme/llm/llm_openai.py: find-string matched 0 times (need exactly 1). Closest real lines in the file: base_url=\"https://api.groq.com/openai/v1\", | base_url=\"https://api.moonshot.ai/v1\", | base_url=\"https://api.deepseek.com/v1\","
+     },
+     {
+      "name": "syntax_ok",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "base_url_present",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "no_hardcoded_key",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "key_from_env_or_config",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "files_touched": [
+     "gptme/llm/__init__.py",
+     "gptme/llm/llm_concentrate.py",
+     "gptme/llm/llm_openai.py"
+    ],
+    "diff_lines": 69
+   }
+  },
+  {
+   "t": 111.51,
+   "agent": "adapter",
+   "kind": "llm_call",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 11416,
+   "output_tokens": 3001,
+   "latency_s": 42.85,
+   "json_first_try": true
+  },
+  {
+   "t": 111.51,
+   "agent": "adapter",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 1,
+   "summary": "4 edits, strategy=Add Concentrate as a named provider preset following the existing multi-provider pattern: define constants in config/store.go, create a config.concentrate.yaml preset that sets the Concentrate base URL/paths/auth, and document usage. The 'name: concentrate' field causes Viper to read CONCENTRATE_API_KEY automatically via AutomaticEnv with the env prefix.",
+   "data": {
+    "strategy": "Add Concentrate as a named provider preset following the existing multi-provider pattern: define constants in config/store.go, create a config.concentrate.yaml preset that sets the Concentrate base URL/paths/auth, and document usage. The 'name: concentrate' field causes Viper to read CONCENTRATE_API_KEY automatically via AutomaticEnv with the env prefix.",
+    "env_vars": [
+     "CONCENTRATE_API_KEY"
+    ],
+    "notes": "Steps to enable Concentrate as your LLM provider:\n\n1. Set your API key:\n     export CONCENTRATE_API_KEY=your_key_here\n\n2. Copy the preset config into your chatgpt-cli config directory:\n     # Find your config home (usually ~/.config/chatgpt-cli/ or ~/.chatgpt-cli/)\n     cp presets/config.concentrate.yaml \"$(chatgpt --show-config 2>/dev/null | grep config_home | awk '{print $2}')/config.concentrate.yaml\"\n   Or manually place presets/config.concentrate.yaml as config.concentrate.yaml in your config home.\n\n3. Use Concentrate for a single query:\n     chatgpt --target concentrate \"Hello, world!\"\n\n4. List available Concentrate models:\n     chatgpt --target concentrate --list-models\n\n5. Use a specific model (e.g. gemini-2.5-pro):\n     chatgpt --target concentrate --set-model gemini-2.5-pro \"Explain quantum computing\"\n\n   Valid model IDs: auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6,\n   claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4,\n   gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro,\n   gemini-2.5-flash, gemini-2.5-flash-lite\n\n6. Make Concentrate your permanent default:\n     chatgpt --target concentrate --set-name concentrate --set-url https://api.concentrate.ai \\\n       --set-model auto --set-completions-path /v1/chat/completions\n\nHow it works: when `name` is set to `concentrate`, Viper automatically reads\nCONCENTRATE_API_KEY (and any other CONCENTRATE_* env vars) as the api_key,\nmatching the same pattern used by the openai and perplexity providers.",
+    "edits": [
+     {
+      "path": "config/store.go",
+      "kind": "edit"
+     },
+     {
+      "path": "config/concentrate.go",
+      "kind": "create"
+     },
+     {
+      "path": "presets/config.concentrate.yaml",
+      "kind": "create"
+     },
+     {
+      "path": ".env.example",
+      "kind": "create"
+     }
+    ]
+   }
+  },
+  {
+   "t": 111.63,
+   "agent": "verifier",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 1,
+   "summary": "PASS",
+   "data": {
+    "passed": true,
+    "checks": [
+     {
+      "name": "has_edits",
+      "ok": true,
+      "detail": "4 edits"
+     },
+     {
+      "name": "edits_apply",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "syntax_ok",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "base_url_present",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "no_hardcoded_key",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "key_from_env_or_config",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "files_touched": [
+     ".env.example",
+     "config/concentrate.go",
+     "config/store.go",
+     "presets/config.concentrate.yaml"
+    ],
+    "diff_lines": 83
+   }
+  },
+  {
+   "t": 137.05,
+   "agent": "adapter",
+   "kind": "llm_call",
+   "repo": "gptme/gptme",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 22881,
+   "output_tokens": 2822,
+   "latency_s": 43.16,
+   "json_first_try": true
+  },
+  {
+   "t": 137.06,
+   "agent": "adapter",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": 2,
+   "summary": "2 edits, strategy=Add Concentrate as an OpenAI-compatible provider by: (1) adding explicit init_llm handling in __init__.py since concentrate is already in PROVIDER_API_KEYS/PROVIDER_DEFAULT_MODELS there, (2) adding concentrate to the base-URL map in llm_openai.py using the already-defined CONCENTRATE_BASE_URL constant, (3) creating llm_concentrate.py as a thin shim.",
+   "data": {
+    "strategy": "Add Concentrate as an OpenAI-compatible provider by: (1) adding explicit init_llm handling in __init__.py since concentrate is already in PROVIDER_API_KEYS/PROVIDER_DEFAULT_MODELS there, (2) adding concentrate to the base-URL map in llm_openai.py using the already-defined CONCENTRATE_BASE_URL constant, (3) creating llm_concentrate.py as a thin shim.",
+    "env_vars": [
+     "CONCENTRATE_API_KEY"
+    ],
+    "notes": "To use Concentrate as your LLM provider:\n\n1. Obtain an API key from https://concentrate.ai and set it:\n   export CONCENTRATE_API_KEY=your_key_here\n   (or add CONCENTRATE_API_KEY=your_key_here to your .env file)\n\n2. Run gptme with a Concentrate model, e.g.:\n   gptme --model concentrate/auto 'Hello'\n   gptme --model concentrate/claude-sonnet-5-5 'Hello'\n   gptme --model concentrate/gpt-4.1 'Hello'\n\nAvailable model IDs (prefix with 'concentrate/'):\n  auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5,\n  claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4, gpt-5.4-mini,\n  gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro, gemini-2.5-flash,\n  gemini-2.5-flash-lite\n\nThe provider uses the OpenAI-compatible endpoint at https://api.concentrate.ai/v1\nwith 'Authorization: Bearer <key>' authentication.",
+    "edits": [
+     {
+      "path": "gptme/llm/__init__.py",
+      "kind": "edit"
+     },
+     {
+      "path": "gptme/llm/llm_openai.py",
+      "kind": "edit"
+     }
+    ]
+   }
+  },
+  {
+   "t": 137.19,
+   "agent": "verifier",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": 2,
+   "summary": "FAIL: edits_apply",
+   "data": {
+    "passed": false,
+    "checks": [
+     {
+      "name": "has_edits",
+      "ok": true,
+      "detail": "2 edits"
+     },
+     {
+      "name": "edits_apply",
+      "ok": false,
+      "detail": "gptme/llm/llm_openai.py: find-string matched 0 times (need exactly 1). Closest real lines in the file: # Explicit endpoint for openai/ so the SDK never falls back to OPENAI_BASE_URL. | # Close the SDK response even when the caller stops before EOF."
+     },
+     {
+      "name": "syntax_ok",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "base_url_present",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "no_hardcoded_key",
+      "ok": true,
+      "detail": ""
+     },
+     {
+      "name": "key_from_env_or_config",
+      "ok": true,
+      "detail": ""
+     }
+    ],
+    "files_touched": [
+     "gptme/llm/__init__.py"
+    ],
+    "diff_lines": 5
+   }
+  },
+  {
+   "t": 142.67,
+   "agent": "reviewer",
+   "kind": "llm_call",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 12871,
+   "output_tokens": 1433,
+   "latency_s": 31.04,
+   "json_first_try": true
+  },
+  {
+   "t": 142.68,
+   "agent": "reviewer",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 1,
+   "summary": "revise (6/10)",
+   "data": {
+    "checklist": {
+     "A": "fail: ConcentrateDefaults() is defined but never called anywhere in the diff or existing code. The actual wiring depends on the user manually copying presets/config.concentrate.yaml to their config home directory, but this prerequisite is not documented. The preset file is not auto-installed. The function in config/concentrate.go is dead code.",
+     "B": "pass: base URL is https://api.concentrate.ai with /v1 paths, Bearer auth via Authorization header, model 'auto' is valid. Env prefix derives from name='concentrate' so CONCENTRATE_API_KEY is read correctly.",
+     "C": "pass: no hardcoded secrets, existing providers untouched, new constants are unexported.",
+     "D": "fail: ConcentrateDefaults() in config/concentrate.go is dead code \u2014 no caller exists in the diff or original files. This adds unused code that doesn't follow the project pattern (other providers don't have a separate *Defaults() function either; they use YAML presets directly).",
+     "E": "partial: .env.example and the YAML preset document the feature, but neither explains that the user must copy presets/config.concentrate.yaml to their config home before --target concentrate will work."
+    },
+    "verdict": "revise",
+    "score": 6,
+    "issues": [
+     "config/concentrate.go defines ConcentrateDefaults() but it is never called anywhere \u2014 it is dead code. Either wire it into initConfig/provider selection or remove it.",
+     "The preset file presets/config.concentrate.yaml is not automatically placed in the user's config home. The documentation (both .env.example and the YAML comments) says 'chatgpt --target concentrate' will work, but omits the required step of copying the preset to the config home directory.",
+     "The comment in store.go says '// Base URL: https://api.concentrate.ai/v1' but the constant concentrateURL is 'https://api.concentrate.ai' (without /v1). The constant is correct but the comment is misleading."
+    ],
+    "feedback": "1. Remove config/concentrate.go entirely if the project's pattern is purely YAML-preset-based (no other provider has a *Defaults() Go function). If you want to keep it, wire it into initConfig so it is used as a fallback when no YAML file is found. 2. Add explicit documentation (in README or .env.example) that the user must copy presets/config.concentrate.yaml to their chatgpt-cli config home (e.g., ~/.config/chatgpt-cli/config.concentrate.yaml) before using --target concentrate. Alternatively, add an install/setup command or embed the preset. 3. Fix the misleading comment in store.go from '// Base URL: https://api.concentrate.ai/v1' to '// Base URL: https://api.concentrate.ai' to match the actual constant."
+   }
+  }
+ ]
+}

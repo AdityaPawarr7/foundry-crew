@@ -1,0 +1,37 @@
+ gpt_researcher/llm_provider/generic/base.py | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/gpt_researcher/llm_provider/generic/base.py b/gpt_researcher/llm_provider/generic/base.py
+index 179c7c5..f61a15f 100644
+--- a/gpt_researcher/llm_provider/generic/base.py
++++ b/gpt_researcher/llm_provider/generic/base.py
+@@ -45,6 +45,7 @@ _SUPPORTED_PROVIDERS = {
+     "minimax_anthropic",
+     "atlascloud",
+     "nebius",
++    "concentrate",
+ }
+ 
+ NO_SUPPORT_TEMPERATURE_MODELS = [
+@@ -208,6 +209,21 @@ class GenericLLMProvider:
+     @classmethod
+     def from_provider(cls, provider: str, chat_log: str | None = None, verbose: bool=True,
+                       *, llm_timeout: float | None = None, **kwargs: Any):
++        if provider == "concentrate":
++            _check_pkg("langchain_openai")
++            from langchain_openai import ChatOpenAI
++            api_key = os.environ.get("CONCENTRATE_API_KEY", "")
++            base_url = os.environ.get("CONCENTRATE_BASE_URL", "https://api.concentrate.ai/v1")
++            return cls(
++                ChatOpenAI(
++                    openai_api_key=api_key,
++                    openai_api_base=base_url,
++                    **kwargs,
++                ),
++                chat_log=chat_log,
++                verbose=verbose,
++                llm_timeout=llm_timeout,
++            )
+         if provider == "openai":
+             _check_pkg("langchain_openai")
+             from langchain_openai import ChatOpenAI

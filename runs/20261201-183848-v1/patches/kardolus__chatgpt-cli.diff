@@ -1,0 +1,124 @@
+ config/concentrate.go           | 60 ++++++++++++++++++++++++++++++++++++
+ docs/concentrate.md             | 67 +++++++++++++++++++++++++++++++++++++++++
+ presets/concentrate/config.yaml | 32 ++++++++++++++++++++
+ 3 files changed, 159 insertions(+)
+
+   concentrateTopP,
++		FrequencyPenalty:     concentrateFrequencyPenalty,
++		PresencePenalty:      concentratePresencePenalty,
++		CommandPrompt:        concentrateCommandPrompt,
++		Effort:               concentrateEffort,
++		Voice:                concentrateVoice,
++	}
++}
+diff --git a/docs/concentrate.md b/docs/concentrate.md
+new file mode 100644
+index 0000000..c037482
+--- /dev/null
++++ b/docs/concentrate.md
+@@ -0,0 +1,67 @@
++# Using Concentrate as an LLM Provider
++
++[Concentrate](https://concentrate.ai) exposes an OpenAI-compatible API, so
++`chatgpt-cli` works with it out of the box via its config-driven provider
++system.
++
++## Quick start — environment variables only (no config file needed)
++
++```bash
++export CONCENTRATE_API_KEY="your-key-here"
++export CONCENTRATE_URL="https://api.concentrate.ai"
++export CONCENTRATE_MODEL="auto"          # or e.g. "claude-sonnet-4-6"
++export CONCENTRATE_NAME="concentrate"    # sets the env-var prefix
++
++chatgpt "Hello from Concentrate!"
++```
++
++Because `name=concentrate`, the CLI will look for `CONCENTRATE_*` environment
++variables automatically (Viper's `AutomaticEnv` with the prefix).
++
++## Config-file approach (recommended for daily use)
++
++1. Copy the preset to your config directory:
++
++```bash
++mkdir -p "$(chatgpt --show-config-path 2>/dev/null || echo ~/.config/chatgpt-cli)"
++cp presets/concentrate/config.yaml \
++   ~/.config/chatgpt-cli/config.concentrate.yaml
++```
++
++2. Set your API key (the prefix matches `name: concentrate`):
++
++```bash
++export CONCENTRATE_API_KEY="your-key-here"
++```
++
++3. Use the provider:
++
++```bash
++# One-off
++chatgpt --model-target concentrate "What models do you have?"
++
++# List available models
++chatgpt --model-target concentrate --list-models
++
++# Interactive session
++chatgpt --model-target concentrate -i
++```
++
++## Supported models
++
++| Model name          | Notes                        |
++|---------------------|------------------------------|
++| `auto`              | Concentrate routing (default)|
++| `claude-sonnet-4-6` | Anthropic via Concentrate    |
++| *(others)*          | Run `--list-models` to see all |
++
++## Environment variables reference
++
++| Variable                          | Description                          |
++|-----------------------------------|--------------------------------------|
++| `CONCENTRATE_API_KEY`             | **Required.** Your Concentrate key.  |
++| `CONCENTRATE_MODEL`               | Override the default model.          |
++| `CONCENTRATE_URL`                 | Base URL (default: `https://api.concentrate.ai`) |
++| `CONCENTRATE_MAX_TOKENS`          | Max tokens per response.             |
++| `CONCENTRATE_CONTEXT_WINDOW`      | Context window size.                 |
++| `CONCENTRATE_TEMPERATURE`         | Sampling temperature.                |
+diff --git a/presets/concentrate/config.yaml b/presets/concentrate/config.yaml
+new file mode 100644
+index 0000000..b1ed75f
+--- /dev/null
++++ b/presets/concentrate/config.yaml
+@@ -0,0 +1,32 @@
++# Concentrate LLM provider configuration
++# Copy or symlink this file to your chatgpt-cli config directory:
++#   $XDG_CONFIG_HOME/chatgpt-cli/config.concentrate.yaml
++#   (typically ~/.config/chatgpt-cli/config.concentrate.yaml)
++#
++# Then activate it with:  chatgpt --model-target concentrate
++# Or set your API key via the environment variable:
++#   export CONCENTRATE_API_KEY=<your-key>
++
++name: concentrate
++url: https://api.concentrate.ai
++completions_path: /v1/chat/completions
++responses_path: /v1/responses
++models_path: /v1/models
++transcriptions_path: /v1/audio/transcriptions
++speech_path: /v1/audio/speech
++image_generations_path: /v1/images/generations
++image_edits_path: /v1/images/edits
++auth_header: Authorization
++auth_token_prefix: "Bearer "
++model: auto
++max_tokens: 4096
++context_window: 8192
++temperature: 1.0
++top_p: 1.0
++frequency_penalty: 0.0
++presence_penalty: 0.0
++thread: default
++role: "You are a helpful assistant."
++command_prompt: "[%datetime] [Q%counter]"
++effort: low
++voice: nova

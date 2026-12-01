@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "notes": "Baseline: terse role prompts, one Adapter retry, small file excerpts.",
+  "models": {
+    "scout": "claude-haiku-4-5",
+    "recon": "claude-haiku-4-5",
+    "adapter": "claude-sonnet-4-6",
+    "reviewer": "claude-haiku-4-5"
+  },
+  "max_rounds": 2,
+  "excerpt_chars": 6000,
+  "max_target_files": 3,
+  "reviewer_min_score": 7
+}

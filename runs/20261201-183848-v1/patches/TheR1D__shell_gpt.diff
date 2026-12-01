@@ -1,0 +1,82 @@
+ docs/concentrate.md | 73 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 73 insertions(+)
+
+diff --git a/docs/concentrate.md b/docs/concentrate.md
+new file mode 100644
+index 0000000..3b1803f
+--- /dev/null
++++ b/docs/concentrate.md
+@@ -0,0 +1,73 @@
++# Using Concentrate with ShellGPT
++
++[Concentrate](https://concentrate.ai) is an OpenAI-compatible LLM gateway that
++lets you access models such as Claude, GPT-4o, and others through a single API.
++
++## Quick start
++
++```bash
++# 1. Install ShellGPT
++pip install shell-gpt
++
++# 2. Export your Concentrate API key (get one at https://concentrate.ai)
++export CONCENTRATE_API_KEY=your_key_here
++
++# 3. Run – no other configuration needed
++sgpt "What is the capital of France?"
++```
++
++Setting `CONCENTRATE_API_KEY` is sufficient. ShellGPT will automatically:
++
++| Setting | Value applied |
++|---|---|
++| API base URL | `https://api.concentrate.ai/v1` |
++| Auth header | `Authorization: Bearer <CONCENTRATE_API_KEY>` |
++| Default model | `claude-sonnet-4-6` |
++
++## Choosing a model
++
++Concentrate supports model names such as `claude-sonnet-4-6` and `auto`.
++Pass `--model` to override the default:
++
++```bash
++sgpt --model auto "Summarise this file" < README.md
++sgpt --model claude-sonnet-4-6 "Write a Python hello-world"
++```
++
++Or set it permanently:
++
++```bash
++export DEFAULT_MODEL=auto
++```
++
++## Optional: explicit flag
++
++If you want to be explicit (e.g. in a shared config file) you can also set:
++
++```bash
++export USE_CONCENTRATE=true
++export CONCENTRATE_API_KEY=your_key_here
++```
++
++## Priority rules
++
++- `CONCENTRATE_API_KEY` **always takes precedence** over `OPENAI_API_KEY`
++  when Concentrate is active.
++- `DEFAULT_MODEL` env var overrides the provider default if set explicitly.
++- All other ShellGPT options (`--shell`, `--chat`, `--repl`, etc.) work
++  unchanged.
++
++## Listing available models
++
++```bash
++curl -s https://api.concentrate.ai/v1/models \
++  -H "Authorization: Bearer $CONCENTRATE_API_KEY" | python3 -m json.tool
++```
++
++## Troubleshooting
++
++| Error | Fix |
++|---|---|
++| `CONCENTRATE_API_KEY must be set` | Export the key as shown above |
++| `CONCENTRATE_API_KEY appears invalid` | Check the key length / copy-paste errors |
++| `401 Unauthorized` | Verify the key is active at https://concentrate.ai |

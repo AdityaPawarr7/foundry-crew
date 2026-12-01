@@ -1,0 +1,66 @@
+ .env.example             | 16 ++++++++++++++++
+ sgpt/config.py           |  1 +
+ sgpt/handlers/handler.py | 12 ++++++++++--
+ 3 files changed, 27 insertions(+), 2 deletions(-)
+
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..d6eb0bf
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,16 @@
++# ShellGPT environment variables
++
++# --- OpenAI (default provider) ---
++OPENAI_API_KEY=sk-...
++
++# --- Concentrate (OpenAI-compatible provider) ---
++# Get your key at https://concentrate.ai
++# Set both variables to route all requests through Concentrate:
++CONCENTRATE_API_KEY=your-concentrate-api-key
++API_BASE_URL=https://api.concentrate.ai/v1
++
++# Recommended model when using Concentrate (pick from the list below):
++# auto, claude-sonnet-5-5, claude-sonnet-4-5, gpt-5.4-pro, gpt-5.4,
++# gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini,
++# gemini-2.5-pro, gemini-2.5-flash, gemini-2.5-flash-lite
++DEFAULT_MODEL=auto
+diff --git a/sgpt/config.py b/sgpt/config.py
+index 283e9c2..cf8b8cf 100644
+--- a/sgpt/config.py
++++ b/sgpt/config.py
+@@ -33,6 +33,7 @@ DEFAULT_CONFIG = {
+     "OPENAI_USE_FUNCTIONS": os.getenv("OPENAI_USE_FUNCTIONS", "true"),
+     "SHOW_FUNCTIONS_OUTPUT": os.getenv("SHOW_FUNCTIONS_OUTPUT", "false"),
+     "API_BASE_URL": os.getenv("API_BASE_URL", "default"),
++    "CONCENTRATE_API_KEY": os.getenv("CONCENTRATE_API_KEY", ""),
+     "PRETTIFY_MARKDOWN": os.getenv("PRETTIFY_MARKDOWN", "true"),
+     "USE_LITELLM": os.getenv("USE_LITELLM", "false"),
+     "SHELL_INTERACTION": os.getenv("SHELL_INTERACTION ", "true"),
+diff --git a/sgpt/handlers/handler.py b/sgpt/handlers/handler.py
+index a3a34bb..f83a388 100644
+--- a/sgpt/handlers/handler.py
++++ b/sgpt/handlers/handler.py
+@@ -12,12 +12,20 @@ from ..role import DefaultRoles, SystemRole
+ 
+ completion: Callable[..., Any] = lambda *args, **kwargs: Generator[Any, None, None]
+ 
++CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++
+ base_url = cfg.get("API_BASE_URL")
+ use_litellm = cfg.get("USE_LITELLM") == "true"
++
++_resolved_base_url = None if base_url == "default" else base_url
++_concentrate_key = cfg.get("CONCENTRATE_API_KEY") if hasattr(cfg, "get") else ""
++_is_concentrate = _resolved_base_url == CONCENTRATE_BASE_URL
++_api_key = _concentrate_key if (_is_concentrate and _concentrate_key) else cfg.get("OPENAI_API_KEY")
++
+ additional_kwargs = {
+     "timeout": int(cfg.get("REQUEST_TIMEOUT")),
+-    "api_key": cfg.get("OPENAI_API_KEY"),
+-    "base_url": None if base_url == "default" else base_url,
++    "api_key": _api_key,
++    "base_url": _resolved_base_url,
+ }
+ 
+ if use_litellm:

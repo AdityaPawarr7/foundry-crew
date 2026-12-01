@@ -1,0 +1,9 @@
+# Candidate OSS projects for the Scout (owner/name, one per line)
+TheR1D/shell_gpt
+jakobdylanc/llmcord
+simonw/llm
+yoheinakajima/babyagi
+kardolus/chatgpt-cli
+assafelovic/gpt-researcher
+Chainlit/chainlit
+gptme/gptme

@@ -1,0 +1,73 @@
+ gptme/llm/__init__.py        |  1 +
+ gptme/llm/llm_concentrate.py | 51 ++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 52 insertions(+)
+
+diff --git a/gptme/llm/__init__.py b/gptme/llm/__init__.py
+index 0f87eb6..e4b2e8a 100644
+--- a/gptme/llm/__init__.py
++++ b/gptme/llm/__init__.py
+@@ -143,6 +143,7 @@ _LAZY_PROVIDER_ATTRS = {
+     "chat_subscription": (".llm_openai_subscription", "chat"),
+     "stream_subscription": (".llm_openai_subscription", "stream"),
+     "init_subscription": (".llm_openai_subscription", "init"),
++    "init_concentrate": (".llm_concentrate", "init"),
+ }
+ 
+ 
+diff --git a/gptme/llm/llm_concentrate.py b/gptme/llm/llm_concentrate.py
+new file mode 100644
+index 0000000..f496c79
+--- /dev/null
++++ b/gptme/llm/llm_concentrate.py
+@@ -0,0 +1,51 @@
++"""Concentrate LLM provider (OpenAI-compatible).
++
++Concentrate exposes an OpenAI-compatible API at https://api.concentrate.ai/v1.
++Authentication uses a Bearer token via CONCENTRATE_API_KEY.
++"""
++from __future__ import annotations
++
++import logging
++import os
++from typing import TYPE_CHECKING
++
++from ..config import get_config
++
++if TYPE_CHECKING:
++    from openai import OpenAI
++
++logger = logging.getLogger(__name__)
++
++CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++CONCENTRATE_ENV_VAR = "CONCENTRATE_API_KEY"
++
++
++def get_api_key() -> str:
++    """Resolve the Concentrate API key from env/config."""
++    config = get_config()
++    api_key = config.get_env(CONCENTRATE_ENV_VAR) or os.environ.get(CONCENTRATE_ENV_VAR, "")
++    if not api_key:
++        raise KeyError(
++            f"{CONCENTRATE_ENV_VAR} is not set. "
++            "Get your key at https://concentrate.ai and set it in your environment."
++        )
++    return api_key
++
++
++def init() -> "OpenAI":
++    """Initialize and return an OpenAI-compatible client for Concentrate."""
++    # Import here to keep startup fast
++    from .llm_openai import _lazy_client_factory, clients
++
++    if "concentrate" in clients:
++        return clients["concentrate"]  # type: ignore[return-value]
++
++    api_key = get_api_key()
++    factory = _lazy_client_factory("OpenAI")
++    client = factory(
++        api_key=api_key,
++        base_url=CONCENTRATE_BASE_URL,
++    )
++    clients["concentrate"] = client  # type: ignore[assignment]
++    logger.debug("Concentrate client initialised (base_url=%s)", CONCENTRATE_BASE_URL)
++    return client  # type: ignore[return-value]
