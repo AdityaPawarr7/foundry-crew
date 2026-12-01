@@ -1,0 +1,92 @@
+ .env.test                                          |  2 ++
+ lib/crewai/src/crewai/llm.py                       | 24 ++++++++++++++--
+ .../crewai/llms/providers/concentrate/__init__.py  | 33 ++++++++++++++++++++++
+ .../src/crewai/llms/providers/openai/completion.py | 12 ++++++++
+ 4 files changed, 68 insertions(+), 3 deletions(-)
+
+= "openai"
+-                and not valid_native_model
+-                and cls._has_custom_openai_base_url(kwargs)
++                (
++                    canonical_provider == "openai"
++                    and not valid_native_model
++                    and cls._has_custom_openai_base_url(kwargs)
++                )
++                or canonical_provider == "concentrate"
+             )
+ 
+             if canonical_provider and (valid_native_model or custom_openai_route):
+@@ -545,6 +558,11 @@ class LLM(BaseLLM):
+         native_class = cls._get_native_provider(provider) if use_native else None
+         if provider not in SUPPORTED_NATIVE_PROVIDERS:
+             native_class = None
++        # Concentrate reuses the OpenAI-compatible native class; map it here so
++        # _get_native_provider does not need a separate registry entry.
++        if provider == "concentrate" and native_class is None and use_native:
++            from crewai.llms.providers.openai.completion import OpenAICompletion
++            native_class = OpenAICompletion
+         return _Route(provider, model_string, native_class, custom_openai_route)
+ 
+     @classmethod
+diff --git a/lib/crewai/src/crewai/llms/providers/concentrate/__init__.py b/lib/crewai/src/crewai/llms/providers/concentrate/__init__.py
+new file mode 100644
+index 0000000..a3ea26b
+--- /dev/null
++++ b/lib/crewai/src/crewai/llms/providers/concentrate/__init__.py
+@@ -0,0 +1,33 @@
++"""Concentrate provider for crewAI.
++
++Concentrate (https://concentrate.ai) is an OpenAI-compatible LLM gateway.
++It is routed through :class:`~crewai.llms.providers.openai.completion.OpenAICompletion`
++using the base URL ``https://api.concentrate.ai/v1`` and credentials read from
++the ``CONCENTRATE_API_KEY`` environment variable.
++
++Usage::
++
++    import os
++    os.environ["CONCENTRATE_API_KEY"] = "<your-key>"
++
++    from crewai.llm import LLM
++    llm = LLM(model="concentrate/auto")
++    # or any supported model id:
++    # llm = LLM(model="concentrate/gpt-4.1")
++    # llm = LLM(model="concentrate/claude-sonnet-5")
++
++Supported model ids
++-------------------
++auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5,
++claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4, gpt-5.4-mini,
++gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro, gemini-2.5-flash,
++gemini-2.5-flash-lite
++"""
++
++from crewai.llms.providers.openai.completion import OpenAICompletion
++
++# Concentrate reuses the OpenAI-compatible completion class; the provider
++# credential and base-URL wiring lives in OpenAICompletion._normalize_openai_fields.
++ConcentrateCompletion = OpenAICompletion
++
++__all__ = ["ConcentrateCompletion"]
+diff --git a/lib/crewai/src/crewai/llms/providers/openai/completion.py b/lib/crewai/src/crewai/llms/providers/openai/completion.py
+index 96df1e8..ecdb604 100644
+--- a/lib/crewai/src/crewai/llms/providers/openai/completion.py
++++ b/lib/crewai/src/crewai/llms/providers/openai/completion.py
+@@ -442,6 +442,18 @@ class OpenAICompletion(BaseLLM):
+         # this one must never be sent to it.
+         if data["provider"] == "openai":
+             data["api_key"] = data.get("api_key") or os.getenv("OPENAI_API_KEY")
++        elif data["provider"] == "concentrate":
++            # Concentrate is an OpenAI-compatible gateway at https://api.concentrate.ai/v1.
++            # Credentials are read exclusively from CONCENTRATE_API_KEY so that
++            # OPENAI_API_KEY is never forwarded to Concentrate's endpoint.
++            data["api_key"] = data.get("api_key") or os.getenv("CONCENTRATE_API_KEY")
++            concentrate_base_url = (
++                data.get("base_url")
++                or data.get("api_base")
++                or os.getenv("CONCENTRATE_BASE_URL", "https://api.concentrate.ai/v1")
++            )
++            data["base_url"] = concentrate_base_url
++            data["custom_openai"] = True
+         if "api_base" not in data:
+             data["api_base"] = None
+         model = data.get("model", "gpt-4o")

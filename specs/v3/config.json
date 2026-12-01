@@ -1,0 +1,22 @@
+{
+  "version": "v3",
+  "notes": "Find → grade → plan → build → verify. Adds GitHub discovery, a rubric-grading Scout, and a Planner that defines a first-class integration checklist; the Adapter implements the plan and the Reviewer scores plan coverage. Keeps all v2 fixes",
+  "models": {
+    "scout": "claude-sonnet-4-6",
+    "recon": "claude-sonnet-4-6",
+    "planner": "claude-sonnet-4-6",
+    "adapter": "claude-sonnet-4-6",
+    "reviewer": "claude-sonnet-4-6"
+  },
+  "max_rounds": 3,
+  "excerpt_chars": 20000,
+  "max_target_files": 4,
+  "reviewer_min_score": 8,
+  "show_previous_patch": true,
+  "verifier_hints": true,
+  "keep_best": true,
+  "include_model_list": true,
+  "reviewer_sees_files": true,
+  "planner": true,
+  "discover": true
+}

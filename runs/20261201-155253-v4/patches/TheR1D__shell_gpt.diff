@@ -1,0 +1,52 @@
+ sgpt/config.py           |  8 ++++++++
+ sgpt/handlers/handler.py | 16 ++++++++++++++--
+ 2 files changed, 22 insertions(+), 2 deletions(-)
+
+diff --git a/sgpt/config.py b/sgpt/config.py
+index 283e9c2..ef064e9 100644
+--- a/sgpt/config.py
++++ b/sgpt/config.py
+@@ -42,6 +42,14 @@ DEFAULT_CONFIG = {
+     "MARKDOWN_LIVE_REFRESH_INTERVAL": os.getenv("MARKDOWN_LIVE_REFRESH_INTERVAL", "0"),
+     "OS_NAME": os.getenv("OS_NAME", "auto"),
+     "SHELL_NAME": os.getenv("SHELL_NAME", "auto"),
++    # Concentrate provider settings.
++    # Set USE_CONCENTRATE=true and supply CONCENTRATE_API_KEY to route all
++    # requests through https://api.concentrate.ai/v1 instead of OpenAI.
++    "USE_CONCENTRATE": os.getenv("USE_CONCENTRATE", "false"),
++    "CONCENTRATE_API_KEY": os.getenv("CONCENTRATE_API_KEY", ""),
++    "CONCENTRATE_BASE_URL": os.getenv(
++        "CONCENTRATE_BASE_URL", "https://api.concentrate.ai/v1"
++    ),
+     # New features might add their own config variables here.
+ }
+ 
+diff --git a/sgpt/handlers/handler.py b/sgpt/handlers/handler.py
+index a3a34bb..c333683 100644
+--- a/sgpt/handlers/handler.py
++++ b/sgpt/handlers/handler.py
+@@ -14,10 +14,22 @@ completion: Callable[..., Any] = lambda *args, **kwargs: Generator[Any, None, No
+ 
+ base_url = cfg.get("API_BASE_URL")
+ use_litellm = cfg.get("USE_LITELLM") == "true"
++use_concentrate = cfg.get("USE_CONCENTRATE") == "true"
++
++# Resolve the effective API key and base URL.
++# Concentrate takes priority over the generic API_BASE_URL override when
++# USE_CONCENTRATE=true; all other paths are completely unchanged.
++if use_concentrate and not use_litellm:
++    _effective_api_key = cfg.get("CONCENTRATE_API_KEY")
++    _effective_base_url = cfg.get("CONCENTRATE_BASE_URL")
++else:
++    _effective_api_key = cfg.get("OPENAI_API_KEY")
++    _effective_base_url = None if base_url == "default" else base_url
++
+ additional_kwargs = {
+     "timeout": int(cfg.get("REQUEST_TIMEOUT")),
+-    "api_key": cfg.get("OPENAI_API_KEY"),
+-    "base_url": None if base_url == "default" else base_url,
++    "api_key": _effective_api_key,
++    "base_url": _effective_base_url,
+ }
+ 
+ if use_litellm:

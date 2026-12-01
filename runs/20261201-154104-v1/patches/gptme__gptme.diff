@@ -1,0 +1,96 @@
+ gptme/llm/llm_concentrate.py | 87 ++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 87 insertions(+)
+
+diff --git a/gptme/llm/llm_concentrate.py b/gptme/llm/llm_concentrate.py
+new file mode 100644
+index 0000000..32601bd
+--- /dev/null
++++ b/gptme/llm/llm_concentrate.py
+@@ -0,0 +1,87 @@
++"""Concentrate LLM provider (OpenAI-compatible).
++
++Base URL : https://api.concentrate.ai/v1
++Auth     : Authorization: Bearer <CONCENTRATE_API_KEY>
++Endpoints: /v1/chat/completions, /v1/responses, GET /v1/models
++Models   : e.g. "claude-sonnet-4-6", "auto"
++
++This module is a thin shim that configures an OpenAI-compatible client
++pointed at the Concentrate API and delegates all heavy lifting to
++gptme.llm.llm_openai.
++"""
++from __future__ import annotations
++
++import logging
++import os
++from collections.abc import Generator, Iterator
++from typing import TYPE_CHECKING
++
++from ..config import get_config
++from ..message import Message, MessageMetadata
++
++if TYPE_CHECKING:
++    from ..tools import ToolSpec
++
++logger = logging.getLogger(__name__)
++
++CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++CONCENTRATE_ENV_VAR = "CONCENTRATE_API_KEY"
++
++
++def init() -> None:
++    """Initialise the Concentrate client (stored in llm_openai.clients)."""
++    from . import llm_openai
++    from .models import Provider
++
++    provider: Provider = "concentrate"  # type: ignore[assignment]
++
++    if provider in llm_openai.clients:
++        return
++
++    config = get_config()
++    api_key = config.get_env(CONCENTRATE_ENV_VAR) or os.environ.get(CONCENTRATE_ENV_VAR, "")
++    if not api_key:
++        # Try credentials store
++        try:
++            from ..credentials import get_stored_api_key
++            api_key = get_stored_api_key("concentrate") or ""
++        except Exception:
++            pass
++
++    if not api_key:
++        raise ValueError(
++            f"Concentrate API key not found. "
++            f"Set the {CONCENTRATE_ENV_VAR} environment variable."
++        )
++
++    OpenAI = llm_openai._lazy_client_factory("OpenAI")
++    client = OpenAI(
++        api_key=api_key,
++        base_url=CONCENTRATE_BASE_URL,
++    )
++    llm_openai.clients[provider] = client  # type: ignore[index]
++    logger.debug("Concentrate client initialised (base_url=%s)", CONCENTRATE_BASE_URL)
++
++
++def chat(
++    messages: list[Message],
++    model: str,
++    tools: list["ToolSpec"] | None = None,
++    **kwargs,
++) -> Message:
++    """Chat completion via Concentrate (delegates to llm_openai.chat)."""
++    from . import llm_openai
++
++    return llm_openai.chat(messages, model, tools=tools, provider="concentrate", **kwargs)  # type: ignore[call-arg]
++
++
++def stream(
++    messages: list[Message],
++    model: str,
++    tools: list["ToolSpec"] | None = None,
++    **kwargs,
++) -> Generator[str, None, MessageMetadata]:
++    """Streaming chat via Concentrate (delegates to llm_openai.stream)."""
++    from . import llm_openai
++
++    return llm_openai.stream(messages, model, tools=tools, provider="concentrate", **kwargs)  # type: ignore[call-arg]

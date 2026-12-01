@@ -1,0 +1,115 @@
+ .env.test                                          |  1 +
+ lib/crewai/src/crewai/llm.py                       |  7 ++++++
+ lib/crewai/src/crewai/llms/constants.py            | 26 ++++++++++++++++++++++
+ .../src/crewai/llms/providers/openai/completion.py | 10 +++++++++
+ 4 files changed, 44 insertions(+)
+
+diff --git a/.env.test b/.env.test
+index eda0fb4..9d92f52 100644
+--- a/.env.test
++++ b/.env.test
+@@ -14,6 +14,7 @@ ANTHROPIC_API_KEY=fake-anthropic-key
+ GEMINI_API_KEY=fake-gemini-key
+ AZURE_API_KEY=fake-azure-key
+ OPENROUTER_API_KEY=fake-openrouter-key
++CONCENTRATE_API_KEY=fake-concentrate-key
+ 
+ # -----------------------------------------------------------------------------
+ # AWS Credentials
+diff --git a/lib/crewai/src/crewai/llm.py b/lib/crewai/src/crewai/llm.py
+index a5d8a03..87a3621 100644
+--- a/lib/crewai/src/crewai/llm.py
++++ b/lib/crewai/src/crewai/llm.py
+@@ -52,6 +52,7 @@ from crewai.llms.constants import (
+     ANTHROPIC_MODELS,
+     AZURE_MODELS,
+     BEDROCK_MODELS,
++    CONCENTRATE_MODELS,
+     GEMINI_MODELS,
+     OPENAI_MODELS,
+ )
+@@ -217,6 +218,7 @@ SUPPORTED_NATIVE_PROVIDERS: Final[list[str]] = [
+     "dashscope",
+     "snowflake",
+     "deepinfra",
++    "concentrate",
+ ]
+ 
+ 
+@@ -242,6 +244,7 @@ PROVIDER_ALIASES: Final[dict[str, str]] = {
+     "dashscope": "dashscope",
+     "snowflake": "snowflake",
+     "deepinfra": "deepinfra",
++    "concentrate": "concentrate",
+ }
+ 
+ 
+@@ -473,6 +476,10 @@ class LLM(BaseLLM):
+         if provider == "snowflake":
+             return True
+ 
++        if provider == "concentrate":
++            # Concentrate is a gateway that accepts any model id (including "auto")
++            return True
++
+         return False
+ 
+     @classmethod
+diff --git a/lib/crewai/src/crewai/llms/constants.py b/lib/crewai/src/crewai/llms/constants.py
+index b26a9e3..1476447 100644
+--- a/lib/crewai/src/crewai/llms/constants.py
++++ b/lib/crewai/src/crewai/llms/constants.py
+@@ -398,6 +398,32 @@ AZURE_MODELS: list[AzureModels] = [
+ ]
+ 
+ 
++# ---------------------------------------------------------------------------
++# Concentrate models
++# ---------------------------------------------------------------------------
++# Concentrate (https://api.concentrate.ai/v1) is an OpenAI-compatible gateway
++# that routes to multiple underlying providers. Use "auto" to let Concentrate
++# pick the best model, or specify one of the known model ids below.
++CONCENTRATE_MODELS: list[str] = [
++    "auto",
++    "claude-sonnet-5-5",
++    "claude-sonnet-5",
++    "claude-sonnet-4-6",
++    "claude-sonnet-4-5",
++    "claude-haiku-5-5",
++    "claude-haiku-4-5",
++    "gpt-5.4-pro",
++    "gpt-5.4",
++    "gpt-5.4-mini",
++    "gpt-5.4-nano",
++    "gpt-4.1",
++    "gpt-4.1-mini",
++    "gemini-2.5-pro",
++    "gemini-2.5-flash",
++    "gemini-2.5-flash-lite",
++]
++
++
+ BedrockModels: TypeAlias = Literal[
+     # Inference profiles (regional) - Claude 4
+     "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+diff --git a/lib/crewai/src/crewai/llms/providers/openai/completion.py b/lib/crewai/src/crewai/llms/providers/openai/completion.py
+index 96df1e8..eb2b424 100644
+--- a/lib/crewai/src/crewai/llms/providers/openai/completion.py
++++ b/lib/crewai/src/crewai/llms/providers/openai/completion.py
+@@ -442,6 +442,16 @@ class OpenAICompletion(BaseLLM):
+         # this one must never be sent to it.
+         if data["provider"] == "openai":
+             data["api_key"] = data.get("api_key") or os.getenv("OPENAI_API_KEY")
++        elif data["provider"] == "concentrate":
++            # Concentrate: OpenAI-compatible gateway at https://api.concentrate.ai/v1
++            data["api_key"] = data.get("api_key") or os.getenv("CONCENTRATE_API_KEY")
++            data["base_url"] = (
++                data.get("base_url")
++                or data.get("api_base")
++                or os.getenv("CONCENTRATE_API_BASE", "https://api.concentrate.ai/v1")
++            )
++            data["api_base"] = data["base_url"]
++            data["custom_openai"] = True
+         if "api_base" not in data:
+             data["api_base"] = None
+         model = data.get("model", "gpt-4o")

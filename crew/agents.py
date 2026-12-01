@@ -46,7 +46,9 @@ def _call(spec: Spec, trace: Trace, agent: str, user: str, *, repo=None, rnd=Non
 
 # ---------------- Scout ----------------
 def scout(spec: Spec, trace: Trace, candidates: list[dict]) -> list[dict]:
-    out = _call(spec, trace, "scout", json.dumps(candidates, indent=1))
+    slim = [{k: c.get(k) for k in ("full_name", "description", "language", "stars", "size_kb",
+                                   "license", "archived", "pushed_at", "topics")} for c in candidates]
+    out = _call(spec, trace, "scout", json.dumps(slim), max_tokens=12000)
     ranked = out.get("ranked", [])
     trace.event("scout", "result", data=ranked,
                 summary=f"{sum(1 for r in ranked if r.get('go'))}/{len(ranked)} marked go")
@@ -76,9 +78,15 @@ def recon(spec: Spec, trace: Trace, repo: str, root: Path) -> dict:
 
 # ---------------- Adapter ----------------
 def adapter(spec: Spec, trace: Trace, repo: str, root: Path, rec: dict,
-            feedback: list[str], rnd: int, prev_edits=None) -> dict:
-    files = {f: tools.read_file(root, f, spec.cfg["excerpt_chars"]) for f in rec["target_files"]}
+            feedback: list[str], rnd: int, prev_edits=None, plan=None) -> dict:
+    names = list(rec["target_files"])
+    if plan and spec.cfg.get("validate_plan"):
+        names += [st["file"] for st in plan.get("steps", [])
+                  if st.get("file") not in names and (root / st["file"]).is_file()]
+    files = {f: tools.read_file(root, f, spec.cfg["excerpt_chars"]) for f in names}
     payload = {"repo": repo, "recon": rec, "target_files": files}
+    if plan:
+        payload["plan"] = plan
     if spec.cfg.get("include_model_list"):
         payload["concentrate_models_sample"] = tools.concentrate_models()
     if feedback:
@@ -89,7 +97,7 @@ def adapter(spec: Spec, trace: Trace, repo: str, root: Path, rec: dict,
                                 "edit list against the ORIGINAL files shown above, not a delta on "
                                 "top of your previous edits.")
     out = _call(spec, trace, "adapter", json.dumps(payload, indent=1), repo=repo,
-                rnd=rnd, max_tokens=8000)
+                rnd=rnd, max_tokens=spec.cfg.get("adapter_max_tokens", 8000))
     trace.event("adapter", "result", repo=repo, round=rnd,
                 summary=f"{len(out.get('edits', []))} edits, strategy={out.get('strategy')}",
                 data={"strategy": out.get("strategy"), "env_vars": out.get("env_vars"),
@@ -141,12 +149,14 @@ def verifier(trace: Trace, repo: str, root: Path, edits: list[dict], rnd: int,
 
 # ---------------- Reviewer ----------------
 def reviewer(spec: Spec, trace: Trace, repo: str, rec: dict, ver: dict, rnd: int,
-             root: Path = None) -> dict:
+             root: Path = None, plan=None) -> dict:
     payload = {"repo": repo, "recon": rec,
                "verifier": {k: v for k, v in ver.items() if k != "diff"},
                "diff": ver["diff"]}
     if spec.cfg.get("include_model_list"):
         payload["concentrate_models_sample"] = tools.concentrate_models()
+    if plan:
+        payload["plan"] = plan
     if spec.cfg.get("reviewer_sees_files"):
         payload["original_target_files"] = {f: tools.read_file(root, f, 8000) for f in rec["target_files"]}
     out = _call(spec, trace, "reviewer", json.dumps(payload, indent=1), repo=repo, rnd=rnd)
@@ -156,4 +166,28 @@ def reviewer(spec: Spec, trace: Trace, repo: str, rec: dict, ver: dict, rnd: int
         out["score"] = 0
     trace.event("reviewer", "result", repo=repo, round=rnd,
                 summary=f"{out.get('verdict')} ({out['score']}/10)", data=out)
+    return out
+
+
+# ---------------- Planner (v3+) ----------------
+def planner(spec: Spec, trace: Trace, repo: str, root: Path, rec: dict) -> dict:
+    files = {f: tools.read_file(root, f, spec.cfg["excerpt_chars"]) for f in rec["target_files"]}
+    payload = {"repo": repo, "recon": rec, "target_files": files,
+               "concentrate_models_sample": tools.concentrate_models()}
+    out = _call(spec, trace, "planner", json.dumps(payload, indent=1), repo=repo, max_tokens=4000)
+    steps = out.get("steps", [])
+    if spec.cfg.get("validate_plan"):
+        # a step may only touch a file that exists, or create one in an existing directory
+        ok, dropped = [], []
+        for st in steps:
+            f = st.get("file", "")
+            if (root / f).is_file() or ((root / f).parent.is_dir() and "create" in st.get("change", "").lower()):
+                ok.append(st)
+            else:
+                dropped.append(f)
+        steps = ok[: spec.cfg.get("max_plan_steps", 99)]
+        out["steps"], out["dropped_steps"] = steps, dropped
+    trace.event("planner", "result", repo=repo, data=out,
+                summary=f"{out.get('integration_level')} plan, {len(steps)} steps"
+                        + (f" (dropped {len(out['dropped_steps'])} on missing files)" if out.get("dropped_steps") else ""))
     return out

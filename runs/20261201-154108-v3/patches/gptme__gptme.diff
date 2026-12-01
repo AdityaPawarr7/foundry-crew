@@ -1,0 +1,51 @@
+ .env.example            | 1 +
+ gptme/llm/__init__.py   | 2 ++
+ gptme/llm/llm_openai.py | 3 +++
+ 3 files changed, 6 insertions(+)
+
+diff --git a/.env.example b/.env.example
+index 1985e56..d74e67a 100644
+--- a/.env.example
++++ b/.env.example
+@@ -3,6 +3,7 @@
+ #
+ # At least one provider key is required for gptme to run conversations.
+ OPENAI_API_KEY=
++CONCENTRATE_API_KEY=
+ ANTHROPIC_API_KEY=
+ OPENROUTER_API_KEY=
+ REQUESTY_API_KEY=
+diff --git a/gptme/llm/__init__.py b/gptme/llm/__init__.py
+index 0f87eb6..5569d7a 100644
+--- a/gptme/llm/__init__.py
++++ b/gptme/llm/__init__.py
+@@ -104,6 +104,7 @@ PROVIDER_DEFAULT_MODELS: dict[str, str] = {
+     "grok-subscription": "grok-subscription/grok-4.6",
+     "deepseek": "deepseek/deepseek-v4-flash",
+     "moonshot": "moonshot/kimi-k2.6",
++    "concentrate": "concentrate/auto",
+ }
+ 
+ # Mapping from provider name to the environment variable that holds its API key.
+@@ -119,6 +120,7 @@ PROVIDER_API_KEYS: dict[str, str] = {
+     "xai": "XAI_API_KEY",
+     "deepseek": "DEEPSEEK_API_KEY",
+     "moonshot": "MOONSHOT_API_KEY",
++    "concentrate": "CONCENTRATE_API_KEY",
+     "nvidia": "NVIDIA_API_KEY",
+     "azure": "AZURE_OPENAI_API_KEY",
+ }
+diff --git a/gptme/llm/llm_openai.py b/gptme/llm/llm_openai.py
+index be2ac39..b79454f 100644
+--- a/gptme/llm/llm_openai.py
++++ b/gptme/llm/llm_openai.py
+@@ -141,6 +141,9 @@ def _lazy_client_factory(cls_name: str):
+ # Explicit endpoint for openai/ so the SDK never falls back to OPENAI_BASE_URL.
+ OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
+ 
++# Concentrate AI base URL (OpenAI-compatible)
++CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++
+ # Dictionary to store clients for each provider (includes custom providers)
+ clients: dict[Provider, OpenAI] = {}
+ logger = logging.getLogger(__name__)

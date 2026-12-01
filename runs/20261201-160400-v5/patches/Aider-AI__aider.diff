@@ -1,0 +1,126 @@
+ aider/args.py   |  9 +++++++++
+ aider/llm.py    | 48 ++++++++++++++++++++++++++++++++++++++++++++++++
+ aider/main.py   |  6 ++++++
+ aider/models.py | 44 ++++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 107 insertions(+)
+
+dule, "custom_provider_map", []
++                )
++                self._lazy_module.custom_provider_map.append(
++                    {
++                        "provider": "concentrate",
++                        "custom_handler": None,
++                    }
++                )
++                self._lazy_module._concentrate_registered = True
++        except Exception:
++            pass
++        # Ensure env vars are set so litellm's openai-compatible path
++        # can pick up the key and base URL for concentrate/* models.
++        if concentrate_key:
++            os.environ.setdefault("CONCENTRATE_API_KEY", concentrate_key)
++        os.environ.setdefault("CONCENTRATE_API_BASE", concentrate_base)
++
+ 
+ litellm = LazyLiteLLM()
+ 
+diff --git a/aider/main.py b/aider/main.py
+index afb3f83..5df993d 100644
+--- a/aider/main.py
++++ b/aider/main.py
+@@ -612,6 +612,12 @@ def main(argv=None, input=None, output=None, force_git_root=None, return_coder=F
+     if args.anthropic_api_key:
+         os.environ["ANTHROPIC_API_KEY"] = args.anthropic_api_key
+ 
++    if args.concentrate_api_key:
++        os.environ["CONCENTRATE_API_KEY"] = args.concentrate_api_key
++
++    if args.concentrate_api_base:
++        os.environ["CONCENTRATE_API_BASE"] = args.concentrate_api_base
++
+     if args.openai_api_key:
+         os.environ["OPENAI_API_KEY"] = args.openai_api_key
+ 
+diff --git a/aider/models.py b/aider/models.py
+index a6f4559..d5e5df2 100644
+--- a/aider/models.py
++++ b/aider/models.py
+@@ -95,6 +95,27 @@ claude-haiku-4-5-20251001
+ 
+ ANTHROPIC_MODELS = [ln.strip() for ln in ANTHROPIC_MODELS.splitlines() if ln.strip()]
+ 
++CONCENTRATE_MODELS = """
++concentrate/auto
++concentrate/claude-sonnet-5-5
++concentrate/claude-sonnet-5
++concentrate/claude-sonnet-4-6
++concentrate/claude-sonnet-4-5
++concentrate/claude-haiku-5-5
++concentrate/claude-haiku-4-5
++concentrate/gpt-5.4-pro
++concentrate/gpt-5.4
++concentrate/gpt-5.4-mini
++concentrate/gpt-5.4-nano
++concentrate/gpt-4.1
++concentrate/gpt-4.1-mini
++concentrate/gemini-2.5-pro
++concentrate/gemini-2.5-flash
++concentrate/gemini-2.5-flash-lite
++"""
++
++CONCENTRATE_MODELS = [ln.strip() for ln in CONCENTRATE_MODELS.splitlines() if ln.strip()]
++
+ # Mapping of model aliases to their canonical names
+ MODEL_ALIASES = {
+     # Claude models
+@@ -108,6 +129,8 @@ MODEL_ALIASES = {
+     "35turbo": "gpt-3.5-turbo",
+     "35-turbo": "gpt-3.5-turbo",
+     "3": "gpt-3.5-turbo",
++    # Concentrate models
++    "concentrate": "concentrate/auto",
+     # Other models
+     "deepseek": "deepseek/deepseek-chat",
+     "flash": "gemini/gemini-flash-latest",
+@@ -247,6 +270,10 @@ class ModelInfoManager:
+         return dict()
+ 
+     def get_model_info(self, model):
++        if model.startswith("concentrate/"):
++            cached = self.get_model_from_cached_json_db(model)
++            return cached if cached else get_concentrate_model_info(model)
++
+         cached_info = self.get_model_from_cached_json_db(model)
+ 
+         litellm_info = None
+@@ -326,6 +353,18 @@ class ModelInfoManager:
+ model_info_manager = ModelInfoManager()
+ 
+ 
++def get_concentrate_model_info(model):
++    """Return sensible default model info for concentrate/* models."""
++    return {
++        "max_input_tokens": 128000,
++        "max_output_tokens": 16384,
++        "input_cost_per_token": 0.000003,
++        "output_cost_per_token": 0.000015,
++        "litellm_provider": "openai",
++        "mode": "chat",
++    }
++
++
+ class Model(ModelSettings):
+     def __init__(
+         self, model, weak_model=None, editor_model=None, editor_edit_format=None, verbose=False
+@@ -435,6 +474,11 @@ class Model(ModelSettings):
+                 self.accepts_settings.append("reasoning_effort")
+ 
+     def apply_generic_model_settings(self, model):
++        if model.startswith("concentrate/"):
++            self.edit_format = "diff"
++            self.use_repo_map = True
++            return  # <--
++
+         if "/o3-mini" in model:
+             self.edit_format = "diff"
+             self.use_repo_map = True

@@ -1,0 +1,106 @@
+ config/concentrate.yaml | 58 ++++++++++++++++++++++++++++++++++++++++++++++
+ config/store.go         | 61 +++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 119 insertions(+)
+
+name: concentrate
++url: https://api.concentrate.ai
++completions_path: /v1/chat/completions
++responses_path: /v1/responses
++models_path: /v1/models
++transcriptions_path: /v1/audio/transcriptions
++speech_path: /v1/audio/speech
++image_generations_path: /v1/images/generations
++image_edits_path: /v1/images/edits
++auth_header: Authorization
++auth_token_prefix: "Bearer "
++model: auto
++max_tokens: 4096
++context_window: 8192
++temperature: 1.0
++top_p: 1.0
++frequency_penalty: 0.0
++presence_penalty: 0.0
++role: "You are a helpful assistant."
++thread: default
++command_prompt: "[%datetime] [Q%counter]"
++effort: low
++voice: voice
+diff --git a/config/store.go b/config/store.go
+index 693a9d8..0410a78 100644
+--- a/config/store.go
++++ b/config/store.go
+@@ -38,6 +38,32 @@ const (
+ 	openAIVoice                = "voice"
+ )
+ 
++const (
++	concentrateName                 = "concentrate"
++	concentrateModel                = "auto"
++	concentrateMaxTokens            = 4096
++	concentrateContextWindow        = 8192
++	concentrateURL                  = "https://api.concentrate.ai"
++	concentrateCompletionsPath      = "/v1/chat/completions"
++	concentrateResponsesPath        = "/v1/responses"
++	concentrateTranscriptionsPath   = "/v1/audio/transcriptions"
++	concentrateSpeechPath           = "/v1/audio/speech"
++	concentrateImageGenerationsPath = "/v1/images/generations"
++	concentrateImageEditsPath       = "/v1/images/edits"
++	concentrateModelsPath           = "/v1/models"
++	concentrateAuthHeader           = "Authorization"
++	concentrateAuthTokenPrefix      = "Bearer "
++	concentrateRole                 = "You are a helpful assistant."
++	concentrateThread               = "default"
++	concentrateTemperature          = 1.0
++	concentrateTopP                 = 1.0
++	concentrateFrequencyPenalty     = 0.0
++	concentratePresencePenalty      = 0.0
++	concentrateCommandPrompt        = "[%datetime] [Q%counter]"
++	concentrateEffort               = "low"
++	concentrateVoice                = "voice"
++)
++
+ type Store interface {
+ 	Delete(string) error
+ 	List() ([]string, error)
+@@ -162,6 +188,41 @@ func (f *FileIO) ReadDefaults() Config {
+ 	}
+ }
+ 
++// ReadConcentrateDefaults returns the default configuration for the Concentrate provider.
++// Concentrate is an OpenAI-compatible LLM aggregator reachable at https://api.concentrate.ai/v1.
++// Authentication uses the CONCENTRATE_API_KEY environment variable (Bearer scheme).
++// Available models: auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6,
++// claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4,
++// gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro,
++// gemini-2.5-flash, gemini-2.5-flash-lite.
++func (f *FileIO) ReadConcentrateDefaults() Config {
++	return Config{
++		Name:                 concentrateName,
++		Model:                concentrateModel,
++		Role:                 concentrateRole,
++		MaxTokens:            concentrateMaxTokens,
++		ContextWindow:        concentrateContextWindow,
++		URL:                  concentrateURL,
++		CompletionsPath:      concentrateCompletionsPath,
++		ResponsesPath:        concentrateResponsesPath,
++		TranscriptionsPath:   concentrateTranscriptionsPath,
++		SpeechPath:           concentrateSpeechPath,
++		ImageGenerationsPath: concentrateImageGenerationsPath,
++		ImageEditsPath:       concentrateImageEditsPath,
++		ModelsPath:           concentrateModelsPath,
++		AuthHeader:           concentrateAuthHeader,
++		AuthTokenPrefix:      concentrateAuthTokenPrefix,
++		Thread:               concentrateThread,
++		Temperature:          concentrateTemperature,
++		TopP:                 concentrateTopP,
++		FrequencyPenalty:     concentrateFrequencyPenalty,
++		PresencePenalty:      concentratePresencePenalty,
++		CommandPrompt:        concentrateCommandPrompt,
++		Effort:               concentrateEffort,
++		Voice:                concentrateVoice,
++	}
++}
++
+ func (f *FileIO) Write(config Config) error {
+ 	lock := newFileLock(f.configFilePath)
+ 	if err := lock.Lock(); err != nil {

@@ -1,0 +1,117 @@
+ lib/crewai/src/crewai/llm.py                       | 15 ++++++
+ .../crewai/llms/providers/concentrate/__init__.py  |  0
+ .../llms/providers/concentrate/completion.py       | 62 ++++++++++++++++++++++
+ 3 files changed, 77 insertions(+)
+
+rateCompletion
+ from crewai.llms.context_window import (
+     AZURE_OPENAI_CONTEXT_WINDOWS,
+     CONTEXT_WINDOW_USAGE_RATIO,
+@@ -217,6 +218,7 @@ SUPPORTED_NATIVE_PROVIDERS: Final[list[str]] = [
+     "dashscope",
+     "snowflake",
+     "deepinfra",
++    "concentrate",
+ ]
+ 
+ 
+@@ -242,6 +244,7 @@ PROVIDER_ALIASES: Final[dict[str, str]] = {
+     "dashscope": "dashscope",
+     "snowflake": "snowflake",
+     "deepinfra": "deepinfra",
++    "concentrate": "concentrate",
+ }
+ 
+ 
+@@ -473,8 +476,20 @@ class LLM(BaseLLM):
+         if provider == "snowflake":
+             return True
+ 
++        if provider == "concentrate":
++            # Concentrate accepts any model id from their catalogue plus "auto".
++            return True
++
+         return False
+ 
++    @classmethod
++    def _get_native_provider(cls, provider: str) -> type[BaseLLM] | None:  # type: ignore[override]
++        """Return the native provider class for *provider*, or None."""
++        if provider == "concentrate":
++            return ConcentrateCompletion
++        # Delegate to the base implementation for all other providers.
++        return super()._get_native_provider(provider)  # type: ignore[misc]
++
+     @classmethod
+     def _resolve_route(cls, model: str, kwargs: dict[str, Any]) -> _Route:
+         """Decide which class ``LLM(model, **kwargs)`` constructs, without building it.
+diff --git a/lib/crewai/src/crewai/llms/providers/concentrate/__init__.py b/lib/crewai/src/crewai/llms/providers/concentrate/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/lib/crewai/src/crewai/llms/providers/concentrate/completion.py b/lib/crewai/src/crewai/llms/providers/concentrate/completion.py
+new file mode 100644
+index 0000000..adafa53
+--- /dev/null
++++ b/lib/crewai/src/crewai/llms/providers/concentrate/completion.py
+@@ -0,0 +1,62 @@
++"""Concentrate LLM provider – OpenAI-compatible endpoint.
++
++Base URL : https://api.concentrate.ai/v1
++Auth     : Authorization: Bearer <CONCENTRATE_API_KEY>
++API      : /v1/chat/completions  (OpenAI-compatible)
++Models   : see https://api.concentrate.ai/v1/models
++           or use model id "auto" to let Concentrate choose.
++
++Example usage::
++
++    from crewai import LLM
++    llm = LLM(model="concentrate/auto")
++    # or a specific model:
++    llm = LLM(model="concentrate/gpt-4.1")
++"""
++from __future__ import annotations
++
++import os
++from typing import Any, Literal
++
++from pydantic import model_validator
++
++from crewai.llms.providers.openai.completion import OpenAICompletion
++
++CONCENTRATE_BASE_URL: str = "https://api.concentrate.ai/v1"
++
++
++class ConcentrateCompletion(OpenAICompletion):
++    """Concentrate provider – thin wrapper around OpenAICompletion.
++
++    Sets the base URL to https://api.concentrate.ai/v1 and reads the
++    API key from the ``CONCENTRATE_API_KEY`` environment variable.
++    All other behaviour (streaming, tool calls, structured output, …)
++    is inherited from :class:`OpenAICompletion`.
++    """
++
++    llm_type: Literal["concentrate"] = "concentrate"  # type: ignore[assignment]
++
++    @model_validator(mode="before")
++    @classmethod
++    def _inject_concentrate_defaults(cls, data: Any) -> Any:
++        if not isinstance(data, dict):
++            return data
++
++        # Always point at the Concentrate endpoint.
++        if not data.get("base_url") and not data.get("api_base"):
++            data["base_url"] = CONCENTRATE_BASE_URL
++            data["api_base"] = CONCENTRATE_BASE_URL
++
++        # Read the API key from the dedicated env var; fall back to whatever
++        # the caller supplied explicitly.
++        if not data.get("api_key"):
++            data["api_key"] = os.environ.get("CONCENTRATE_API_KEY", "")
++
++        # Mark as a custom OpenAI-compatible endpoint so OpenAICompletion
++        # skips the OPENAI_API_KEY requirement and uses our base URL.
++        data["custom_openai"] = True
++
++        # Ensure provider label is set correctly.
++        data["provider"] = "concentrate"
++
++        return data

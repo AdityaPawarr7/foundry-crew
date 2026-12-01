@@ -1,0 +1,99 @@
+ .env.test                                          |  1 +
+ lib/crewai/src/crewai/llm.py                       | 25 +++++++++++++++++++++-
+ .../src/crewai/llms/providers/openai/completion.py |  9 +++++++-
+ 3 files changed, 33 insertions(+), 2 deletions(-)
+
+EY=fake-azure-key
+ OPENROUTER_API_KEY=fake-openrouter-key
++CONCENTRATE_API_KEY=fake-concentrate-key
+ 
+ # -----------------------------------------------------------------------------
+ # AWS Credentials
+diff --git a/lib/crewai/src/crewai/llm.py b/lib/crewai/src/crewai/llm.py
+index a5d8a03..c68d5b1 100644
+--- a/lib/crewai/src/crewai/llm.py
++++ b/lib/crewai/src/crewai/llm.py
+@@ -217,6 +217,7 @@ SUPPORTED_NATIVE_PROVIDERS: Final[list[str]] = [
+     "dashscope",
+     "snowflake",
+     "deepinfra",
++    "concentrate",
+ ]
+ 
+ 
+@@ -242,6 +243,7 @@ PROVIDER_ALIASES: Final[dict[str, str]] = {
+     "dashscope": "dashscope",
+     "snowflake": "snowflake",
+     "deepinfra": "deepinfra",
++    "concentrate": "concentrate",
+ }
+ 
+ 
+@@ -333,6 +335,11 @@ class LLM(BaseLLM):
+                 }
+                 if route.custom_openai:
+                     kwargs_copy["custom_openai"] = True
++                if route.provider == "concentrate":
++                    if not kwargs_copy.get("api_base") and not kwargs_copy.get("base_url"):
++                        kwargs_copy["api_base"] = "https://api.concentrate.ai/v1"
++                    if not kwargs_copy.get("api_key"):
++                        kwargs_copy["api_key"] = os.getenv("CONCENTRATE_API_KEY")
+                 return cast(
+                     Self,
+                     route.native_class(
+@@ -473,6 +480,10 @@ class LLM(BaseLLM):
+         if provider == "snowflake":
+             return True
+ 
++        if provider == "concentrate":
++            # Concentrate accepts any model id from its catalogue, including 'auto'
++            return True
++
+         return False
+ 
+     @classmethod
+@@ -542,11 +553,23 @@ class LLM(BaseLLM):
+             use_native = True
+             model_string = model
+ 
+-        native_class = cls._get_native_provider(provider) if use_native else None
++        if use_native and provider == "concentrate":
++            from crewai.llms.providers.openai.completion import OpenAICompletion
++
++            native_class: type[BaseLLM] | None = OpenAICompletion
++        else:
++            native_class = cls._get_native_provider(provider) if use_native else None
+         if provider not in SUPPORTED_NATIVE_PROVIDERS:
+             native_class = None
+         return _Route(provider, model_string, native_class, custom_openai_route)
+ 
++    @classmethod
++    def _get_concentrate_provider(cls) -> type[BaseLLM]:
++        """Return OpenAICompletion for the Concentrate provider."""
++        from crewai.llms.providers.openai.completion import OpenAICompletion
++
++        return OpenAICompletion
++
+     @classmethod
+     def _require_deepinfra_model(cls, model: str, prefix: str = "") -> None:
+         """Raise unless ``model`` is the ``org/model`` form DeepInfra serves.
+diff --git a/lib/crewai/src/crewai/llms/providers/openai/completion.py b/lib/crewai/src/crewai/llms/providers/openai/completion.py
+index 96df1e8..418de5f 100644
+--- a/lib/crewai/src/crewai/llms/providers/openai/completion.py
++++ b/lib/crewai/src/crewai/llms/providers/openai/completion.py
+@@ -440,7 +440,14 @@ class OpenAICompletion(BaseLLM):
+             data["provider"] = "openai"
+         # OpenAI's own key. An OpenAI-compatible provider resolves its own, and
+         # this one must never be sent to it.
+-        if data["provider"] == "openai":
++        if data["provider"] == "concentrate":
++            # Concentrate: OpenAI-compatible endpoint at https://api.concentrate.ai/v1
++            if not data.get("api_base") and not data.get("base_url"):
++                data["api_base"] = "https://api.concentrate.ai/v1"
++            if not data.get("base_url"):
++                data["base_url"] = data.get("api_base") or "https://api.concentrate.ai/v1"
++            data["api_key"] = data.get("api_key") or os.getenv("CONCENTRATE_API_KEY")
++        elif data["provider"] == "openai":
+             data["api_key"] = data.get("api_key") or os.getenv("OPENAI_API_KEY")
+         if "api_base" not in data:
+             data["api_base"] = None

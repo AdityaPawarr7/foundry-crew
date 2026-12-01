@@ -1,0 +1,105 @@
+ api/.env.example                                   |   6 ++
+ .../model_providers/concentrate/__init__.py        |   0
+ .../model_providers/concentrate/_position.yaml     |   1 +
+ .../model_providers/concentrate/concentrate.yaml   |  50 ++++++++++
+ .../model_providers/concentrate/llm/__init__.py    |   0
+ .../model_providers/concentrate/llm/_position.yaml |  16 +++
+ .../model_providers/concentrate/llm/auto.yaml      |  25 +++++
+ .../model_providers/concentrate/llm/llm.py         | 108 +++++++++++++++++++++
+ 8 files changed, 206 insertions(+)
+
+"auto",
++    "claude-sonnet-5-5",
++    "claude-sonnet-5",
++    "claude-sonnet-4-6",
++    "claude-sonnet-4-5",
++    "claude-haiku-5-5",
++    "claude-haiku-4-5",
++    "gpt-5.4-pro",
++    "gpt-5.4",
++    "gpt-5.4-mini",
++    "gpt-5.4-nano",
++    "gpt-4.1",
++    "gpt-4.1-mini",
++    "gemini-2.5-pro",
++    "gemini-2.5-flash",
++    "gemini-2.5-flash-lite",
++]
++
++
++class ConcentrateLargeLanguageModel(OAIAPICompatLargeLanguageModel):
++    """
++    Concentrate LLM provider — OpenAI-compatible gateway.
++
++    Base URL : https://api.concentrate.ai/v1
++    Auth     : Authorization: Bearer <CONCENTRATE_API_KEY>
++    Endpoints: /v1/chat/completions, /v1/responses, GET /v1/models
++    """
++
++    def _get_base_url(self, credentials: dict) -> str:
++        """Return the effective base URL from credentials, falling back to the default."""
++        return (credentials.get("base_url") or CONCENTRATE_BASE_URL).rstrip("/")
++
++    def validate_credentials(self, model: str, credentials: dict) -> None:
++        """
++        Validate credentials by attempting a live model list fetch from
++        GET /v1/models.  Falls back gracefully so that the static list
++        is always available even when the network is unreachable.
++        """
++        self._fetch_remote_models(credentials)  # best-effort; errors are logged, not raised
++        # Delegate the actual completion-level validation to the parent.
++        super().validate_credentials(model, credentials)
++
++    def _fetch_remote_models(self, credentials: dict) -> list[str]:
++        """
++        Call GET /v1/models with the tenant's API key and return a list of
++        model IDs.  Returns the static fallback list on any error.
++        """
++        api_key = credentials.get("api_key", "")
++        base_url = self._get_base_url(credentials)
++        try:
++            response = requests.get(
++                f"{base_url}/models",
++                headers={
++                    "Authorization": f"Bearer {api_key}",
++                    "Content-Type": "application/json",
++                },
++                timeout=10,
++            )
++            response.raise_for_status()
++            data = response.json()
++            model_ids = [item["id"] for item in data.get("data", []) if "id" in item]
++            if model_ids:
++                return model_ids
++        except Exception as e:
++            logger.warning("Concentrate: failed to fetch remote model list: %s", e)
++        return list(CONCENTRATE_MODELS)
++
++    def get_customizable_model_schema(
++        self, model: str, credentials: dict
++    ):  # type: ignore[override]
++        """
++        Return a schema for any model name the user supplies.  This allows
++        Concentrate's full model catalogue to be used without hard-coding
++        every model YAML file.
++        """
++        # Re-use the parent implementation which builds a generic schema;
++        # we just ensure the base_url credential is normalised first.
++        credentials.setdefault("base_url", CONCENTRATE_BASE_URL)
++        credentials.setdefault("endpoint_url", self._get_base_url(credentials))
++        return super().get_customizable_model_schema(model, credentials)
++
++    # ------------------------------------------------------------------
++    # Credential normalisation helpers called by the parent class
++    # ------------------------------------------------------------------
++
++    def _add_custom_parameters(self, credentials: dict) -> None:  # type: ignore[override]
++        """
++        Inject the Concentrate base URL into the credentials dict under the
++        key the OAIAPICompat parent expects (``endpoint_url``) so that all
++        HTTP calls are routed to https://api.concentrate.ai/v1.
++        """
++        credentials.setdefault("base_url", CONCENTRATE_BASE_URL)
++        credentials["endpoint_url"] = self._get_base_url(credentials)
++        # The parent class reads 'mode' from credentials for chat vs completion.
++        credentials.setdefault("mode", "chat")

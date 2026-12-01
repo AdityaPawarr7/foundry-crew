@@ -1,0 +1,125 @@
+ aider/concentrate.py                 | 54 +++++++++++++++++++++++++++++++++++
+ aider/concentrate_model_settings.yml | 55 ++++++++++++++++++++++++++++++++++++
+ 2 files changed, 109 insertions(+)
+
+diff --git a/aider/concentrate.py b/aider/concentrate.py
+new file mode 100644
+index 0000000..7abb538
+--- /dev/null
++++ b/aider/concentrate.py
+@@ -0,0 +1,54 @@
++"""Concentrate AI provider support for aider.
++
++Concentrate exposes an OpenAI-compatible API at https://api.concentrate.ai/v1
++and supports model names like 'claude-sonnet-4-6', 'claude-opus-4-6', or 'auto'.
++
++Litellm routes calls prefixed with 'concentrate/' through the openai-compatible
++shim, using CONCENTRATE_API_KEY and CONCENTRATE_API_BASE.
++"""
++
++import os
++
++CONCENTRATE_API_BASE = "https://api.concentrate.ai/v1"
++
++# Models known to be available on Concentrate
++CONCENTRATE_MODELS = [
++    "auto",
++    "claude-sonnet-4-6",
++    "claude-opus-4-6",
++    "claude-haiku-4-5",
++    "claude-opus-4-7",
++    "claude-sonnet-4-5",
++]
++
++
++def is_concentrate_model(model_name: str) -> bool:
++    """Return True if the model name refers to a Concentrate-hosted model."""
++    if model_name is None:
++        return False
++    return model_name.startswith("concentrate/")
++
++
++def get_extra_params(model_name: str) -> dict:
++    """Return extra litellm kwargs needed to call a Concentrate model.
++
++    Litellm's openai-compatible provider shim is used.  We pass:
++      - api_base  – the Concentrate REST endpoint
++      - api_key   – read from the environment
++    """
++    if not is_concentrate_model(model_name):
++        return {}
++
++    api_key = os.environ.get("CONCENTRATE_API_KEY", "")
++    api_base = os.environ.get("CONCENTRATE_API_BASE", CONCENTRATE_API_BASE)
++
++    return {
++        "api_base": api_base,
++        "api_key": api_key,
++    }
++
++
++def set_api_key(key: str) -> None:
++    """Persist the Concentrate API key into the environment for this process."""
++    os.environ["CONCENTRATE_API_KEY"] = key
++    os.environ.setdefault("CONCENTRATE_API_BASE", CONCENTRATE_API_BASE)
+diff --git a/aider/concentrate_model_settings.yml b/aider/concentrate_model_settings.yml
+new file mode 100644
+index 0000000..3f06cdf
+--- /dev/null
++++ b/aider/concentrate_model_settings.yml
+@@ -0,0 +1,55 @@
++# Concentrate model settings – merged into MODEL_SETTINGS at startup.
++# These mirror the underlying model capabilities routed through Concentrate.
++
++- name: concentrate/auto
++  edit_format: diff
++  weak_model_name: concentrate/claude-haiku-4-5
++  use_repo_map: true
++  send_undo_reply: true
++  examples_as_sys_msg: true
++  cache_control: true
++  streaming: true
++
++- name: concentrate/claude-sonnet-4-6
++  edit_format: diff
++  weak_model_name: concentrate/claude-haiku-4-5
++  use_repo_map: true
++  send_undo_reply: true
++  examples_as_sys_msg: true
++  cache_control: true
++  streaming: true
++
++- name: concentrate/claude-opus-4-6
++  edit_format: diff
++  weak_model_name: concentrate/claude-haiku-4-5
++  use_repo_map: true
++  send_undo_reply: true
++  examples_as_sys_msg: true
++  cache_control: true
++  streaming: true
++
++- name: concentrate/claude-haiku-4-5
++  edit_format: whole
++  use_repo_map: false
++  send_undo_reply: false
++  examples_as_sys_msg: true
++  cache_control: true
++  streaming: true
++
++- name: concentrate/claude-opus-4-7
++  edit_format: diff
++  weak_model_name: concentrate/claude-haiku-4-5
++  use_repo_map: true
++  send_undo_reply: true
++  examples_as_sys_msg: true
++  cache_control: true
++  streaming: true
++
++- name: concentrate/claude-sonnet-4-5
++  edit_format: diff
++  weak_model_name: concentrate/claude-haiku-4-5
++  use_repo_map: true
++  send_undo_reply: true
++  examples_as_sys_msg: true
++  cache_control: true
++  streaming: true

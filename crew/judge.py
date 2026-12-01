@@ -21,7 +21,7 @@ def judge(trace, repo, rec, ver, ad) -> dict:
                      temperature=0)
         out = llm.parse_json(r["text"])
         b = out.get("breakdown", {})
-        vals = [float(b[k]) for k in ("correctness", "minimality", "idiomatic", "usability", "safety") if k in b]
+        vals = [float(b[k]) for k in ("correctness", "minimality", "idiomatic", "usability", "safety", "first_class") if k in b]
         out["score"] = round(sum(vals) / len(vals), 1) if vals else float(out.get("score", 0))
         trace.event("judge", "result", repo=repo, llm=r, summary=f"{out['score']}/10", data=out)
         return out

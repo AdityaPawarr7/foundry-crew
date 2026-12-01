@@ -1,0 +1,102 @@
+ CONCENTRATE.md               | 75 ++++++++++++++++++++++++++++++++++++++++++++
+ backend/open_webui/config.py | 15 +++++++++
+ backend/open_webui/env.py    |  4 +++
+ 3 files changed, 94 insertions(+)
+
+1/models` are fetched
++dynamically at runtime. A representative starting list:
++
++| Model ID | Notes |
++|---|---|
++| `auto` | Gateway picks the best available model |
++| `claude-sonnet-5-5` | Anthropic via Concentrate |
++| `claude-sonnet-5` | Anthropic via Concentrate |
++| `claude-sonnet-4-6` | Anthropic via Concentrate |
++| `claude-sonnet-4-5` | Anthropic via Concentrate |
++| `claude-haiku-5-5` | Anthropic via Concentrate |
++| `claude-haiku-4-5` | Anthropic via Concentrate |
++| `gpt-5.4-pro` | OpenAI via Concentrate |
++| `gpt-5.4` | OpenAI via Concentrate |
++| `gpt-5.4-mini` | OpenAI via Concentrate |
++| `gpt-5.4-nano` | OpenAI via Concentrate |
++| `gpt-4.1` | OpenAI via Concentrate |
++| `gpt-4.1-mini` | OpenAI via Concentrate |
++| `gemini-2.5-pro` | Google via Concentrate |
++| `gemini-2.5-flash` | Google via Concentrate |
++| `gemini-2.5-flash-lite` | Google via Concentrate |
++
++Models are prefixed with `concentrate.` inside Open WebUI to avoid collisions
++with identically-named models from other providers
++(e.g. `concentrate.auto`, `concentrate.gpt-4.1`).
++
++## Environment variables
++
++| Variable | Default | Description |
++|---|---|---|
++| `CONCENTRATE_API_KEY` | _(empty — disabled)_ | Bearer key from concentrate.ai |
++| `CONCENTRATE_API_BASE_URL` | `https://api.concentrate.ai/v1` | Override gateway URL |
++
++## How it works
++
++When `CONCENTRATE_API_KEY` is set, Open WebUI automatically appends
++`https://api.concentrate.ai/v1` (or your custom `CONCENTRATE_API_BASE_URL`) to
++the internal `OPENAI_API_BASE_URLS` list and the key to `OPENAI_API_KEYS` at
++startup (in `backend/open_webui/config.py`). A matching entry is added to
++`OPENAI_API_CONFIGS` with `prefix_id = "concentrate"` so all Concentrate models
++are namespaced.
++
++Concentrate uses the same OpenAI-compatible proxy path as all other backends
++(`/api/openai/...`) and does **not** modify any existing provider behaviour.
++Removing or unsetting `CONCENTRATE_API_KEY` and restarting restores the
++previous state exactly.
++
++## Notes
++
++- Do **not** also add `https://api.concentrate.ai/v1` to `OPENAI_API_BASE_URLS`
++  manually — `CONCENTRATE_API_KEY` is the canonical way to register it and
++  adding it twice will create a duplicate connection.
++- Authentication uses the standard `Authorization: Bearer <key>` header, which
++  the existing OpenAI-compatible proxy sends automatically.
++- Chat completions are forwarded to `/v1/chat/completions`; model listing uses
++  `GET /v1/models` — both are standard Concentrate endpoints.
+diff --git a/backend/open_webui/config.py b/backend/open_webui/config.py
+index 8374386..378d86c 100644
+--- a/backend/open_webui/config.py
++++ b/backend/open_webui/config.py
+@@ -344,6 +344,21 @@ if _openai_api_configs:
+     except (JSONCodec.JSONDecodeError, TypeError):
+         log.warning('OPENAI_API_CONFIGS is not valid JSON, ignoring')
+ 
++# Concentrate AI gateway (OpenAI-compatible)
++CONCENTRATE_API_KEY = os.getenv('CONCENTRATE_API_KEY', '')
++CONCENTRATE_API_BASE_URL = os.getenv(
++    'CONCENTRATE_API_BASE_URL', 'https://api.concentrate.ai/v1'
++)
++
++if CONCENTRATE_API_KEY:
++    OPENAI_API_BASE_URLS.append(CONCENTRATE_API_BASE_URL)
++    OPENAI_API_KEYS.append(CONCENTRATE_API_KEY)
++    _concentrate_idx = str(len(OPENAI_API_BASE_URLS) - 1)
++    OPENAI_API_CONFIGS[_concentrate_idx] = {
++        'prefix_id': 'concentrate',
++        'name': 'Concentrate',
++    }
++
+ # Get the actual OpenAI API key based on the base URL
+ OPENAI_API_KEY = ''
+ try:
+diff --git a/backend/open_webui/env.py b/backend/open_webui/env.py
+index aa45754..4af64fd 100644
+--- a/backend/open_webui/env.py
++++ b/backend/open_webui/env.py
+@@ -128,6 +128,10 @@ if _cuda_error:
+ 
+ SRC_LOG_LEVELS = {}  # Legacy variable, do not remove
+ 
++# Concentrate AI — set CONCENTRATE_API_KEY to enable
++CONCENTRATE_API_KEY = os.getenv('CONCENTRATE_API_KEY', '')
++CONCENTRATE_API_BASE_URL = os.getenv('CONCENTRATE_API_BASE_URL', 'https://api.concentrate.ai/v1')
++
+ # ENV (dev,test,prod)
+ 
+ ENV = os.getenv('ENV', 'dev')

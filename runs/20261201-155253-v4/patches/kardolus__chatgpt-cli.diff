@@ -1,0 +1,110 @@
+ cmd/chatgpt/config.go | 18 +++++++++++
+ config/manager.go     |  7 +++++
+ config/store.go       | 82 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 107 insertions(+)
+
+fig.Name)
++		}
+ 		configuration = replaceByConfigFile(configuration, userConfig)
+ 	}
+ 
+diff --git a/config/store.go b/config/store.go
+index 693a9d8..478f6f4 100644
+--- a/config/store.go
++++ b/config/store.go
+@@ -38,6 +38,26 @@ const (
+ 	openAIVoice                = "voice"
+ )
+ 
++// Concentrate provider constants.
++// Base URL: https://api.concentrate.ai/v1
++// Auth:     Authorization: Bearer <CONCENTRATE_API_KEY>
++const (
++	concentrateName                 = "concentrate"
++	concentrateModel                = "auto"
++	concentrateMaxTokens            = 4096
++	concentrateContextWindow        = 8192
++	concentrateURL                  = "https://api.concentrate.ai"
++	concentrateCompletionsPath      = "/v1/chat/completions"
++	concentrateResponsesPath        = "/v1/responses"
++	concentrateTranscriptionsPath   = "/v1/audio/transcriptions"
++	concentrateSpeechPath           = "/v1/audio/speech"
++	concentrateImageGenerationsPath = "/v1/images/generations"
++	concentrateImageEditsPath       = "/v1/images/edits"
++	concentrateModelsPath           = "/v1/models"
++	concentrateAuthHeader           = "Authorization"
++	concentrateAuthTokenPrefix      = "Bearer "
++)
++
+ type Store interface {
+ 	Delete(string) error
+ 	List() ([]string, error)
+@@ -162,6 +182,68 @@ func (f *FileIO) ReadDefaults() Config {
+ 	}
+ }
+ 
++// ProviderDefaults returns the built-in default Config for the named provider.
++// If the name is not recognised the OpenAI defaults are returned so that
++// existing behaviour is preserved.
++func ProviderDefaults(name string) Config {
++	switch name {
++	case concentrateName:
++		return Config{
++			Name:                 concentrateName,
++			Model:                concentrateModel,
++			Role:                 openAIRole,
++			MaxTokens:            concentrateMaxTokens,
++			ContextWindow:        concentrateContextWindow,
++			URL:                  concentrateURL,
++			CompletionsPath:      concentrateCompletionsPath,
++			ResponsesPath:        concentrateResponsesPath,
++			TranscriptionsPath:   concentrateTranscriptionsPath,
++			SpeechPath:           concentrateSpeechPath,
++			ImageGenerationsPath: concentrateImageGenerationsPath,
++			ImageEditsPath:       concentrateImageEditsPath,
++			ModelsPath:           concentrateModelsPath,
++			AuthHeader:           concentrateAuthHeader,
++			AuthTokenPrefix:      concentrateAuthTokenPrefix,
++			Thread:               openAIThread,
++			Temperature:          openAITemperature,
++			TopP:                 openAITopP,
++			FrequencyPenalty:     openAIFrequencyPenalty,
++			PresencePenalty:      openAIPresencePenalty,
++			CommandPrompt:        openAICommandPrompt,
++			Effort:               openAIEffort,
++			Voice:                openAIVoice,
++		}
++	default:
++		// Return OpenAI defaults for any unrecognised provider name so that
++		// existing behaviour is unchanged.
++		return Config{
++			Name:                 openAIName,
++			Model:                openAIModel,
++			Role:                 openAIRole,
++			MaxTokens:            openAIMaxTokens,
++			ContextWindow:        openAIContextWindow,
++			URL:                  openAIURL,
++			CompletionsPath:      openAICompletionsPath,
++			ResponsesPath:        openAIResponsesPath,
++			TranscriptionsPath:   openAITranscriptionsPath,
++			SpeechPath:           openAISpeechPath,
++			ImageGenerationsPath: openAIImageGenerationsPath,
++			ImageEditsPath:       openAIImageEditsPath,
++			ModelsPath:           openAIModelsPath,
++			AuthHeader:           openAIAuthHeader,
++			AuthTokenPrefix:      openAIAuthTokenPrefix,
++			Thread:               openAIThread,
++			Temperature:          openAITemperature,
++			TopP:                 openAITopP,
++			FrequencyPenalty:     openAIFrequencyPenalty,
++			PresencePenalty:      openAIPresencePenalty,
++			CommandPrompt:        openAICommandPrompt,
++			Effort:               openAIEffort,
++			Voice:                openAIVoice,
++		}
++	}
++}
++
+ func (f *FileIO) Write(config Config) error {
+ 	lock := newFileLock(f.configFilePath)
+ 	if err := lock.Lock(); err != nil {

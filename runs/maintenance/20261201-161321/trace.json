@@ -1,0 +1,206 @@
+{
+ "meta": {
+  "kind": "maintenance",
+  "of_run": "20261201-160400-v5",
+  "spec_version": "v5",
+  "simulated_drift": false,
+  "started": "2026-12-01 16:13:21",
+  "models": {
+   "count": 206,
+   "added": [],
+   "removed": [],
+   "first_snapshot": true
+  },
+  "elapsed_s": 39.77
+ },
+ "repos": {
+  "TheR1D/shell_gpt": {
+   "status": "fresh",
+   "base_sha": "a082bd5327ce0c4ef5a0284d9060e833be9444a6",
+   "upstream_sha": "a082bd5327ce0c4ef5a0284d9060e833be9444a6",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 0.8
+  },
+  "simonw/llm": {
+   "status": "fresh",
+   "base_sha": "46f0461d9b1ea9e898cac8a1d7333ab9bc6c8f7f",
+   "upstream_sha": "46f0461d9b1ea9e898cac8a1d7333ab9bc6c8f7f",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 0.9
+  },
+  "gptme/gptme": {
+   "status": "fresh",
+   "base_sha": "2fd9d0381d5a965f11ab67c7fd4d3e9c987b739f",
+   "upstream_sha": "2fd9d0381d5a965f11ab67c7fd4d3e9c987b739f",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 3.0
+  },
+  "assafelovic/gpt-researcher": {
+   "status": "fresh",
+   "base_sha": "38bfe6814ef48dd9b8787b5f851a3c18236848ef",
+   "upstream_sha": "38bfe6814ef48dd9b8787b5f851a3c18236848ef",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 1.6
+  },
+  "kardolus/chatgpt-cli": {
+   "status": "fresh",
+   "base_sha": "a9a8b1526970d9275928da6289cddd25e283ba87",
+   "upstream_sha": "a9a8b1526970d9275928da6289cddd25e283ba87",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 1.5
+  },
+  "open-webui/open-webui": {
+   "status": "fresh",
+   "base_sha": "926f826eaef6179c092a936eede6c7363e425975",
+   "upstream_sha": "926f826eaef6179c092a936eede6c7363e425975",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 2.5
+  },
+  "langgenius/dify": {
+   "status": "fresh",
+   "base_sha": "e754753ea0487c3963f44814239024602f078376",
+   "upstream_sha": "e754753ea0487c3963f44814239024602f078376",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 10.2
+  },
+  "Aider-AI/aider": {
+   "status": "fresh",
+   "base_sha": "5dc9490bb35f9729ef2c95d00a19ccd30c26339c",
+   "upstream_sha": "5dc9490bb35f9729ef2c95d00a19ccd30c26339c",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 4.0
+  },
+  "crewAIInc/crewAI": {
+   "status": "fresh",
+   "base_sha": "3335573b5cee7650492303b64cf9da97995b75bf",
+   "upstream_sha": "3335573b5cee7650492303b64cf9da97995b75bf",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 11.3
+  },
+  "mem0ai/mem0": {
+   "status": "fresh",
+   "base_sha": "cae3d8cda89437863e047a311688d7f44cceef60",
+   "upstream_sha": "cae3d8cda89437863e047a311688d7f44cceef60",
+   "upstream_moved": false,
+   "simulated_drift": null,
+   "stale_models": [],
+   "duration_s": 2.3
+  }
+ },
+ "events": [
+  {
+   "t": 1.47,
+   "agent": "maintainer",
+   "kind": "models",
+   "repo": null,
+   "round": null,
+   "summary": "206 Concentrate models; +0 -0 since last snapshot"
+  },
+  {
+   "t": 2.32,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "fresh: patch applies to a082bd53"
+  },
+  {
+   "t": 3.26,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "fresh: patch applies to 46f0461d"
+  },
+  {
+   "t": 6.29,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "fresh: patch applies to 2fd9d038"
+  },
+  {
+   "t": 7.94,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "fresh: patch applies to 38bfe681"
+  },
+  {
+   "t": 9.41,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "fresh: patch applies to a9a8b152"
+  },
+  {
+   "t": 11.89,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "fresh: patch applies to 926f826e"
+  },
+  {
+   "t": 22.07,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "fresh: patch applies to e754753e"
+  },
+  {
+   "t": 26.1,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "fresh: patch applies to 5dc9490b"
+  },
+  {
+   "t": 37.44,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "fresh: patch applies to 3335573b"
+  },
+  {
+   "t": 39.76,
+   "agent": "maintainer",
+   "kind": "check",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "fresh: patch applies to cae3d8cd"
+  },
+  {
+   "t": 39.77,
+   "agent": "maintainer",
+   "kind": "done",
+   "repo": null,
+   "round": null,
+   "summary": "{\"fresh\": 10}"
+  }
+ ]
+}

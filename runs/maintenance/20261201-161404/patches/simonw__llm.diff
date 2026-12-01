@@ -1,0 +1,128 @@
+ llm/default_plugins/concentrate_models.py | 121 ++++++++++++++++++++++++++++++
+ llm/plugins.py                            |   1 +
+ 2 files changed, 122 insertions(+)
+
+llm import hookimpl
++
++from .openai_models import AsyncChat, Chat
++
++CONCENTRATE_API_BASE = "https://api.concentrate.ai/v1"
++
++# Model IDs available on the Concentrate platform.
++# Use only IDs confirmed by the provider; never invent names.
++CONCENTRATE_MODELS = [
++    "auto",
++    "claude-sonnet-5-5",
++    "claude-sonnet-5",
++    "claude-sonnet-4-6",
++    "claude-sonnet-4-5",
++    "claude-haiku-5-5",
++    "claude-haiku-4-5",
++    "gpt-5.4-pro",
++    "gpt-5.4",
++    "gpt-5.4-mini",
++    "gpt-5.4-nano",
++    "gpt-4.1",
++    "gpt-4.1-mini",
++    "gemini-2.5-pro",
++    "gemini-2.5-flash",
++    "gemini-2.5-flash-lite",
++]
++
++# Aliases exposed on the CLI (model_id -> tuple-of-aliases).
++_ALIASES = {
++    "auto": ("concentrate-auto",),
++}
++
++
++def _make_model(model_id, *, async_=False):
++    """Instantiate a Chat or AsyncChat model pointed at the Concentrate endpoint."""
++    klass = AsyncChat if async_ else Chat
++    m = klass(
++        model_id=f"concentrate/{model_id}",
++        model_name=model_id,
++        api_base=CONCENTRATE_API_BASE,
++    )
++    # Use the 'concentrate' key slot; fall back to CONCENTRATE_API_KEY env var.
++    m.needs_key = "concentrate"
++    m.key_env_var = "CONCENTRATE_API_KEY"
++    return m
++
++
++@hookimpl
++def register_models(register):
++    """Register every Concentrate model with llm."""
++    for model_id in CONCENTRATE_MODELS:
++        aliases = _ALIASES.get(model_id, ())
++        sync_model = _make_model(model_id, async_=False)
++        async_model = _make_model(model_id, async_=True)
++        register(sync_model, async_model, aliases=aliases)
++
++
++@hookimpl
++def register_commands(cli):
++    """Add the 'concentrate' CLI command group."""
++
++    @cli.group(name="concentrate")
++    def concentrate_group():
++        "Commands for working with the Concentrate AI API"
++
++    @concentrate_group.command(name="models")
++    @click.option(
++        "--key",
++        "api_key",
++        envvar="CONCENTRATE_API_KEY",
++        default=None,
++        help="Concentrate API key (overrides stored key and env var)",
++    )
++    def list_models(api_key):
++        """List models available from the Concentrate API."""
++        # Resolve key: CLI flag > stored key > env var
++        if not api_key:
++            try:
++                api_key = llm.get_key("", "concentrate", "CONCENTRATE_API_KEY")
++            except Exception:
++                pass
++        if not api_key:
++            raise click.ClickException(
++                "No Concentrate API key found. "
++                "Run 'llm keys set concentrate' or set CONCENTRATE_API_KEY."
++            )
++        url = f"{CONCENTRATE_API_BASE}/models"
++        try:
++            response = httpx2.get(
++                url,
++                headers={"Authorization": f"Bearer {api_key}"},
++                timeout=30,
++            )
++            response.raise_for_status()
++        except httpx2.HTTPStatusError as exc:
++            raise click.ClickException(
++                f"HTTP {exc.response.status_code} from {url}: {exc.response.text}"
++            )
++        except httpx2.RequestError as exc:
++            raise click.ClickException(f"Request failed: {exc}")
++
++        data = response.json()
++        # The OpenAI-compatible /v1/models response wraps results in a 'data' list.
++        models = data.get("data", data) if isinstance(data, dict) else data
++        if not models:
++            click.echo("No models returned.")
++            return
++        for model in models:
++            if isinstance(model, dict):
++                click.echo(model.get("id", str(model)))
++            else:
++                click.echo(str(model))
+diff --git a/llm/plugins.py b/llm/plugins.py
+index d9afd1f..e52913b 100644
+--- a/llm/plugins.py
++++ b/llm/plugins.py
+@@ -10,6 +10,7 @@ from . import hookspecs
+ # upstream refactor (simulated drift)
+ DEFAULT_PLUGINS = (  
+     "llm.default_plugins.openai_models",
++    "llm.default_plugins.concentrate_models",
+     "llm.default_plugins.default_tools",
+ )
+ 

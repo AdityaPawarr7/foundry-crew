@@ -1,0 +1,116 @@
+ .env.example                                       |  6 +++
+ .../model_providers/concentrate/__init__.py        |  0
+ .../concentrate/_assets/icon_l_en.png              |  0
+ .../concentrate/_assets/icon_s_en.png              |  0
+ .../model_providers/concentrate/concentrate.py     | 14 +++++++
+ .../model_providers/concentrate/concentrate.yaml   | 40 ++++++++++++++++++
+ .../model_providers/concentrate/llm/__init__.py    |  0
+ .../model_providers/concentrate/llm/llm.py         | 48 ++++++++++++++++++++++
+ 8 files changed, 108 insertions(+)
+
+nment variable is always honoured at
++    inference time without overriding validation behaviour.
++    """
+diff --git a/api/core/model_runtime/model_providers/concentrate/concentrate.yaml b/api/core/model_runtime/model_providers/concentrate/concentrate.yaml
+new file mode 100644
+index 00000000..33647d85
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/concentrate.yaml
+@@ -0,0 +1,40 @@
++provider: concentrate
++label:
++  en_US: Concentrate
++  zh_Hans: Concentrate
++description:
++  en_US: Concentrate is an OpenAI-compatible LLM gateway. Set CONCENTRATE_API_KEY to use it.
++  zh_Hans: Concentrate 是兼容 OpenAI 的 LLM 网关，设置 CONCENTRATE_API_KEY 即可使用。
++icon_small:
++  en_US: icon_s_en.png
++icon_large:
++  en_US: icon_l_en.png
++background: "#f0f4ff"
++help:
++  title:
++    en_US: Get your API key
++    zh_Hans: 获取 API 密钥
++  url:
++    en_US: https://concentrate.ai
++supported_model_types:
++  - llm
++configuratemethods:
++  - customizable-model
++model_credential_schema:
++  model:
++    label:
++      en_US: Model Name
++      zh_Hans: 模型名称
++    placeholder:
++      en_US: "e.g. auto, gpt-4.1, claude-sonnet-5"
++      zh_Hans: "例如 auto、gpt-4.1、claude-sonnet-5"
++  credential_form_schemas:
++    - variable: api_key
++      label:
++        en_US: API Key
++        zh_Hans: API 密钥
++      type: secret-input
++      required: true
++      placeholder:
++        en_US: Enter your Concentrate API key or set CONCENTRATE_API_KEY env var
++        zh_Hans: 输入 Concentrate API 密钥或设置 CONCENTRATE_API_KEY 环境变量
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/__init__.py b/api/core/model_runtime/model_providers/concentrate/llm/__init__.py
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/llm.py b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
+new file mode 100644
+index 00000000..fa3f33f3
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
+@@ -0,0 +1,48 @@
++"""Concentrate LLM provider – OpenAI-compatible endpoint."""
++from __future__ import annotations
++
++import os
++from typing import Any
++
++from core.model_runtime.model_providers.openai_api_compatible.llm.llm import OAIAPICompatLargeLanguageModel
++
++# Concentrate base URL – OpenAI-compatible
++_CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++
++
++class ConcentrateLargeLanguageModel(OAIAPICompatLargeLanguageModel):
++    """Large-language-model implementation for Concentrate.
++
++    Concentrate exposes an OpenAI-compatible /v1/chat/completions endpoint.
++
++    Credential resolution order for ``api_key``:
++      1. CONCENTRATE_API_KEY environment variable (always wins)
++      2. Value saved in the Dify workspace credential form
++
++    Supported model ids (sample): auto, claude-sonnet-5-5, claude-sonnet-5,
++    gpt-5.4-pro, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro, gemini-2.5-flash, …
++    """
++
++    def _add_custom_parameters(self, credentials: dict[str, Any]) -> None:
++        """Inject the Concentrate base URL and resolve the API key.
++
++        This hook is called by the parent OAIAPICompatLargeLanguageModel
++        before every inference request, making it the single authoritative
++        place to set provider-specific defaults.
++        """
++        # Always point at the Concentrate endpoint.
++        credentials.setdefault("endpoint_url", _CONCENTRATE_BASE_URL)
++
++        # The environment variable takes precedence over any stored credential.
++        env_key = os.environ.get("CONCENTRATE_API_KEY")
++        if env_key:
++            credentials["api_key"] = env_key
++        elif not credentials.get("api_key"):
++            raise ValueError(
++                "Concentrate API key is not configured. "
++                "Set the CONCENTRATE_API_KEY environment variable or save "
++                "an API key as a credential in the Dify workspace."
++            )
++
++        # Default to chat mode (required by the OAI-compat base class).
++        credentials.setdefault("mode", "chat")

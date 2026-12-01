@@ -1,0 +1,101 @@
+ mem0/configs/llms/concentrate.py |  70 ++++++++++++++++++++
+ mem0/llms/__init__.py            |   2 +
+ mem0/llms/concentrate.py         | 134 +++++++++++++++++++++++++++++++++++++++
+ server/.env.example              |  50 ++++++++-------
+ server/main.py                   |  22 ++++++-
+ 5 files changed, 252 insertions(+), 26 deletions(-)
+
+WORD=postgres
+ POSTGRES_COLLECTION_NAME=memories
+ 
+-ADMIN_API_KEY=
+-JWT_SECRET=
+-# Local development only. Leave false in production.
+-AUTH_DISABLED=false
+-DASHBOARD_URL=http://localhost:3000
+-APP_DB_NAME=mem0_app
++# ── LLM provider: OpenAI (default) ─────────────────────────────────────────
++# OPENAI_API_KEY=sk-...
++# MEM0_DEFAULT_LLM_MODEL=gpt-5-mini
+ 
+-# Default LLM and embedder models. Provider must be in BUNDLED_*_PROVIDERS
+-# (see server/main.py). Override to pin a specific model without editing code.
+-MEM0_DEFAULT_LLM_MODEL=gpt-5-mini
+-MEM0_DEFAULT_EMBEDDER_MODEL=text-embedding-3-small
++# ── LLM provider: Concentrate ──────────────────────────────────────────────
++# Concentrate is an OpenAI-compatible gateway at https://api.concentrate.ai/v1
++# To use Concentrate as the default LLM provider:
++#   1. Set CONCENTRATE_API_KEY (leave OPENAI_API_KEY unset or empty)
++#   2. Optionally set MEM0_DEFAULT_LLM_MODEL to a Concentrate model id:
++#      auto | claude-sonnet-5-5 | claude-sonnet-5 | claude-haiku-5-5 |
++#      gpt-5.4-pro | gpt-5.4 | gpt-5.4-mini | gpt-4.1 | gpt-4.1-mini |
++#      gemini-2.5-pro | gemini-2.5-flash | gemini-2.5-flash-lite
++#   3. Restart the server.
++#
++# CONCENTRATE_API_KEY=your-concentrate-api-key
++# MEM0_DEFAULT_LLM_MODEL=auto
+ 
+-# Anonymous telemetry. Sends a single onboarding event per install
+-# (install UUID, email domain, server version, source). No PII.
+-# Set to false to opt out.
+-MEM0_TELEMETRY=true
++# Embedder (OpenAI is the only bundled embedder; always requires OPENAI_API_KEY)
++# MEM0_DEFAULT_EMBEDDER_MODEL=text-embedding-3-small
+ 
+-# Days of request_logs history to keep when `make prune-logs` runs.
+-# Wire the prune command into cron/systemd in production.
+-REQUEST_LOG_RETENTION_DAYS=30
++# Misc
++# HISTORY_DB_PATH=/app/history/history.db
++# DASHBOARD_URL=http://localhost:3000
+diff --git a/server/main.py b/server/main.py
+index 20059fb..6e428ff 100644
+--- a/server/main.py
++++ b/server/main.py
+@@ -59,7 +59,7 @@ SENSITIVE_CONFIG_KEYS = {
+ SKIPPED_REQUEST_LOG_PATHS = {"/api/health", "/docs", "/redoc", "/openapi.json"}
+ SKIPPED_REQUEST_LOG_PREFIXES = ("/requests",)
+ 
+-BUNDLED_LLM_PROVIDERS = ("openai", "anthropic", "gemini")
++BUNDLED_LLM_PROVIDERS = ("openai", "anthropic", "gemini", "concentrate")
+ BUNDLED_EMBEDDER_PROVIDERS = ("openai", "gemini")
+ 
+ 
+@@ -113,10 +113,26 @@ POSTGRES_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "postgres")
+ POSTGRES_COLLECTION_NAME = os.environ.get("POSTGRES_COLLECTION_NAME", "memories")
+ 
+ OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
++CONCENTRATE_API_KEY = os.environ.get("CONCENTRATE_API_KEY")
+ HISTORY_DB_PATH = os.environ.get("HISTORY_DB_PATH", "/app/history/history.db")
+ DEFAULT_LLM_MODEL = os.environ.get("MEM0_DEFAULT_LLM_MODEL", "gpt-5-mini")
+ DEFAULT_EMBEDDER_MODEL = os.environ.get("MEM0_DEFAULT_EMBEDDER_MODEL", "text-embedding-3-small")
+ 
++# When CONCENTRATE_API_KEY is set (and OPENAI_API_KEY is not), default to the
++# Concentrate provider so the server works out-of-the-box without an OpenAI key.
++_USE_CONCENTRATE = bool(CONCENTRATE_API_KEY and not OPENAI_API_KEY)
++
++if _USE_CONCENTRATE:
++    _DEFAULT_LLM_PROVIDER = "concentrate"
++    _DEFAULT_LLM_CONFIG = {
++        "api_key": CONCENTRATE_API_KEY,
++        "temperature": 0.2,
++        "model": os.environ.get("MEM0_DEFAULT_LLM_MODEL", "auto"),
++    }
++else:
++    _DEFAULT_LLM_PROVIDER = "openai"
++    _DEFAULT_LLM_CONFIG = {"api_key": OPENAI_API_KEY, "temperature": 0.2, "model": DEFAULT_LLM_MODEL}
++
+ DEFAULT_CONFIG = {
+     "version": "v1.1",
+     "vector_store": {
+@@ -131,8 +147,8 @@ DEFAULT_CONFIG = {
+         },
+     },
+     "llm": {
+-        "provider": "openai",
+-        "config": {"api_key": OPENAI_API_KEY, "temperature": 0.2, "model": DEFAULT_LLM_MODEL},
++        "provider": _DEFAULT_LLM_PROVIDER,
++        "config": _DEFAULT_LLM_CONFIG,
+     },
+     "embedder": {"provider": "openai", "config": {"api_key": OPENAI_API_KEY, "model": DEFAULT_EMBEDDER_MODEL}},
+     "history_db_path": HISTORY_DB_PATH,

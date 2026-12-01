@@ -1,0 +1,22 @@
+ backend/open_webui/config.py | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/backend/open_webui/config.py b/backend/open_webui/config.py
+index 8374386..8700f4c 100644
+--- a/backend/open_webui/config.py
++++ b/backend/open_webui/config.py
+@@ -332,6 +332,14 @@ OPENAI_API_BASE_URLS = [
+ ]
+ OPENAI_API_BASE_URLS = OPENAI_API_BASE_URLS
+ 
++# Concentrate provider (OpenAI-compatible)
++# Appended automatically when CONCENTRATE_API_KEY is set.
++CONCENTRATE_API_KEY = os.getenv('CONCENTRATE_API_KEY', '')
++CONCENTRATE_API_BASE_URL = os.getenv('CONCENTRATE_API_BASE_URL', 'https://api.concentrate.ai/v1')
++if CONCENTRATE_API_KEY:
++    OPENAI_API_BASE_URLS = OPENAI_API_BASE_URLS + [CONCENTRATE_API_BASE_URL]
++    OPENAI_API_KEYS = OPENAI_API_KEYS + [CONCENTRATE_API_KEY]
++
+ OPENAI_API_CONFIGS = {}
+ _openai_api_configs = os.getenv('OPENAI_API_CONFIGS', '')
+ if _openai_api_configs:

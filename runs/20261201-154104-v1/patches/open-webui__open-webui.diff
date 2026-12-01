@@ -1,0 +1,15 @@
+ backend/open_webui/routers/openai.py | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/backend/open_webui/routers/openai.py b/backend/open_webui/routers/openai.py
+index 4811dba..c0ad9a1 100644
+--- a/backend/open_webui/routers/openai.py
++++ b/backend/open_webui/routers/openai.py
+@@ -20,6 +20,7 @@ from fastapi.responses import (
+ )
+ from open_webui.config import (
+     CACHE_DIR,
++    _build_openai_lists_with_concentrate,
+ )
+ from open_webui.constants import ERROR_MESSAGES
+ from open_webui.env import (

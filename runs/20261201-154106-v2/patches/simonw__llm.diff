@@ -1,0 +1,78 @@
+ llm/default_plugins/concentrate_models.py | 56 +++++++++++++++++++++++++++++++
+ llm/plugins.py                            |  1 +
+ 2 files changed, 57 insertions(+)
+
+diff --git a/llm/default_plugins/concentrate_models.py b/llm/default_plugins/concentrate_models.py
+new file mode 100644
+index 0000000..59d5495
+--- /dev/null
++++ b/llm/default_plugins/concentrate_models.py
+@@ -0,0 +1,56 @@
++"""Concentrate AI provider plugin for llm.
++
++See https://api.concentrate.ai/v1 for API details.
++Set CONCENTRATE_API_KEY to your Concentrate API key.
++"""
++import llm
++from llm import hookimpl
++from llm.default_plugins.openai_models import Chat, AsyncChat
++
++CONCENTRATE_API_BASE = "https://api.concentrate.ai/v1"
++
++# Models sourced from GET /v1/models on the Concentrate API.
++_CONCENTRATE_MODELS = [
++    # Routing / auto
++    "auto",
++    # Claude
++    "claude-sonnet-5-5",
++    "claude-sonnet-5",
++    "claude-sonnet-4-6",
++    "claude-sonnet-4-5",
++    "claude-haiku-5-5",
++    "claude-haiku-4-5",
++    # GPT
++    "gpt-5.4-pro",
++    "gpt-5.4",
++    "gpt-5.4-mini",
++    "gpt-5.4-nano",
++    "gpt-4.1",
++    "gpt-4.1-mini",
++    # Gemini
++    "gemini-2.5-pro",
++    "gemini-2.5-flash",
++    "gemini-2.5-flash-lite",
++]
++
++
++def _make_model(model_id, async_=False):
++    klass = AsyncChat if async_ else Chat
++    m = klass(
++        model_id=f"concentrate/{model_id}",
++        model_name=model_id,
++        api_base=CONCENTRATE_API_BASE,
++    )
++    # Use a dedicated key slot so OPENAI_API_KEY is never sent to Concentrate.
++    m.needs_key = "concentrate"
++    m.key_env_var = "CONCENTRATE_API_KEY"
++    return m
++
++
++@hookimpl
++def register_models(register):
++    for model_id in _CONCENTRATE_MODELS:
++        sync_model = _make_model(model_id, async_=False)
++        async_model = _make_model(model_id, async_=True)
++        aliases = (f"concentrate-{model_id}",) if model_id != "auto" else ("concentrate-auto",)
++        register(sync_model, async_model, aliases=aliases)
+diff --git a/llm/plugins.py b/llm/plugins.py
+index 49a134d..177bb91 100644
+--- a/llm/plugins.py
++++ b/llm/plugins.py
+@@ -10,6 +10,7 @@ from . import hookspecs
+ DEFAULT_PLUGINS = (
+     "llm.default_plugins.openai_models",
+     "llm.default_plugins.default_tools",
++    "llm.default_plugins.concentrate_models",
+ )
+ 
+ pm = pluggy.PluginManager("llm")

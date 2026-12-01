@@ -1,0 +1,99 @@
+ config/concentrate.yaml | 51 ++++++++++++++++++++++++++++++++++
+ config/manager.go       | 42 ++++++++++++++++++++++++++--
+ config/store.go         | 73 +++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 163 insertions(+), 3 deletions(-)
+
+vVarName() string {
+ 	return strings.ToUpper(c.Config.Name) + "_" + "API_KEY"
+ }
+diff --git a/config/store.go b/config/store.go
+index 693a9d8..493b9f8 100644
+--- a/config/store.go
++++ b/config/store.go
+@@ -38,6 +38,38 @@ const (
+ 	openAIVoice                = "voice"
+ )
+ 
++// concentrateXxx constants define the defaults for the Concentrate AI provider
++// (https://concentrate.ai). Concentrate exposes an OpenAI-compatible API at
++// https://api.concentrate.ai/v1. Because the base URL already includes /v1,
++// the path constants below omit that prefix.
++// The API key is read from the CONCENTRATE_API_KEY environment variable (see
++// Manager.APIKeyEnvVarName for the derivation rule).
++const (
++	concentrateName                 = "concentrate"
++	concentrateModel                = "auto"
++	concentrateMaxTokens            = 4096
++	concentrateContextWindow        = 8192
++	concentrateURL                  = "https://api.concentrate.ai/v1"
++	concentrateCompletionsPath      = "/chat/completions"
++	concentrateResponsesPath        = "/responses"
++	concentrateTranscriptionsPath   = "/audio/transcriptions"
++	concentrateSpeechPath           = "/audio/speech"
++	concentrateImageGenerationsPath = "/images/generations"
++	concentrateImageEditsPath       = "/images/edits"
++	concentrateModelsPath           = "/models"
++	concentrateAuthHeader           = "Authorization"
++	concentrateAuthTokenPrefix      = "Bearer "
++	concentrateRole                 = "You are a helpful assistant."
++	concentrateThread               = "default"
++	concentrateTemperature          = 1.0
++	concentrateTopP                 = 1.0
++	concentrateFrequencyPenalty     = 0.0
++	concentratePresencePenalty      = 0.0
++	concentrateCommandPrompt        = "[%datetime] [Q%counter]"
++	concentrateEffort               = "low"
++	concentrateVoice                = "alloy"
++)
++
+ type Store interface {
+ 	Delete(string) error
+ 	List() ([]string, error)
+@@ -162,6 +194,47 @@ func (f *FileIO) ReadDefaults() Config {
+ 	}
+ }
+ 
++// ReadConcentrateDefaults returns a Config pre-populated with Concentrate AI
++// provider settings. The base URL is https://api.concentrate.ai/v1 and the
++// API is OpenAI-compatible. The API key must be supplied via the
++// CONCENTRATE_API_KEY environment variable (or the api_key / api_key_file
++// config fields).
++func ReadConcentrateDefaults() Config {
++	return Config{
++		Name:                 concentrateName,
++		Model:                concentrateModel,
++		Role:                 concentrateRole,
++		MaxTokens:            concentrateMaxTokens,
++		ContextWindow:        concentrateContextWindow,
++		URL:                  concentrateURL,
++		CompletionsPath:      concentrateCompletionsPath,
++		ResponsesPath:        concentrateResponsesPath,
++		TranscriptionsPath:   concentrateTranscriptionsPath,
++		SpeechPath:           concentrateSpeechPath,
++		ImageGenerationsPath: concentrateImageGenerationsPath,
++		ImageEditsPath:       concentrateImageEditsPath,
++		ModelsPath:           concentrateModelsPath,
++		AuthHeader:           concentrateAuthHeader,
++		AuthTokenPrefix:      concentrateAuthTokenPrefix,
++		Thread:               concentrateThread,
++		Temperature:          concentrateTemperature,
++		TopP:                 concentrateTopP,
++		FrequencyPenalty:     concentrateFrequencyPenalty,
++		PresencePenalty:      concentratePresencePenalty,
++		CommandPrompt:        concentrateCommandPrompt,
++		Effort:               concentrateEffort,
++		Voice:                concentrateVoice,
++	}
++}
++
++// providerDefaults maps known provider names to their default Config
++// factories. NewManager uses this to select the right baseline when the user
++// config (or CHATGPT_PROVIDER env var) names a non-OpenAI provider.
++var providerDefaults = map[string]func() Config{
++	openAIName:      func() Config { return (&FileIO{}).ReadDefaults() },
++	concentrateName: ReadConcentrateDefaults,
++}
++
+ func (f *FileIO) Write(config Config) error {
+ 	lock := newFileLock(f.configFilePath)
+ 	if err := lock.Lock(); err != nil {

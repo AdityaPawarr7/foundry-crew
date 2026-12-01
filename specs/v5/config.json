@@ -1,0 +1,26 @@
+{
+  "version": "v5",
+  "notes": "Fixes from v4 eval: Adapter output budget raised to 16k tokens (dify's patch JSON was cut off); the Planner must plan first-class whenever the project has any provider abstraction (v4 chose config_only for shell_gpt and open-webui, and the judge marked them 3-4 on first_class); the Reviewer must trace a registered provider name through to the client that sends the request (mem0/aider registered a name that nothing used)",
+  "models": {
+    "scout": "claude-haiku-4-5",
+    "recon": "claude-haiku-4-5",
+    "planner": "claude-sonnet-4-6",
+    "adapter": "claude-sonnet-4-6",
+    "reviewer": "claude-sonnet-4-6"
+  },
+  "max_rounds": 3,
+  "excerpt_chars": 20000,
+  "max_target_files": 4,
+  "reviewer_min_score": 8,
+  "show_previous_patch": true,
+  "verifier_hints": true,
+  "keep_best": true,
+  "include_model_list": true,
+  "reviewer_sees_files": true,
+  "planner": true,
+  "discover": true,
+  "validate_plan": true,
+  "max_plan_steps": 4,
+  "require_plan_coverage": true,
+  "adapter_max_tokens": 16000
+}

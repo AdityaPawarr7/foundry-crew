@@ -1,0 +1,75 @@
+ .env.example     |  7 +++++++
+ concentrate.yaml | 29 +++++++++++++++++++++++++++++
+ config/store.go  | 11 +++++++++++
+ 3 files changed, 47 insertions(+)
+
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..db567aa
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,7 @@
++# OpenAI (default provider)
++OPENAI_API_KEY=your-openai-api-key-here
++
++# Concentrate provider (https://api.concentrate.ai/v1)
++# Used when config.yaml has `name: concentrate`.
++# Manager.APIKeyEnvVarName() derives this automatically from the provider name.
++CONCENTRATE_API_KEY=your-concentrate-api-key-here
+diff --git a/concentrate.yaml b/concentrate.yaml
+new file mode 100644
+index 0000000..44964c4
+--- /dev/null
++++ b/concentrate.yaml
+@@ -0,0 +1,29 @@
++# Concentrate provider configuration for chatgpt-cli
++# https://api.concentrate.ai/v1
++#
++# To use Concentrate:
++#   1. export CONCENTRATE_API_KEY=<your-key>
++#   2. Copy this file to your chatgpt-cli config directory as config.yaml
++#      (typically ~/.config/chatgpt-cli/config.yaml), or merge the fields
++#      below into your existing config.yaml.
++#
++# Available models: auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6,
++#   claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4,
++#   gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro,
++#   gemini-2.5-flash, gemini-2.5-flash-lite
++name: concentrate
++url: https://api.concentrate.ai
++completions_path: /v1/chat/completions
++responses_path: /v1/responses
++models_path: /v1/models
++model: auto
++auth_header: Authorization
++auth_token_prefix: "Bearer "
++max_tokens: 4096
++context_window: 8192
++temperature: 1.0
++top_p: 1.0
++frequency_penalty: 0.0
++presence_penalty: 0.0
++thread: default
++role: "You are a helpful assistant."
+diff --git a/config/store.go b/config/store.go
+index 693a9d8..d4be0be 100644
+--- a/config/store.go
++++ b/config/store.go
+@@ -36,6 +36,17 @@ const (
+ 	openAICommandPrompt        = "[%datetime] [Q%counter]"
+ 	openAIEffort               = "low"
+ 	openAIVoice                = "voice"
++
++	// Concentrate provider — base URL https://api.concentrate.ai/v1
++	// API key is read from CONCENTRATE_API_KEY (see concentrate.yaml for full config).
++	concentrateName            = "concentrate"
++	concentrateModel           = "auto"
++	concentrateMaxTokens       = 4096
++	concentrateContextWindow   = 8192
++	concentrateURL             = "https://api.concentrate.ai"
++	concentrateCompletionsPath = "/v1/chat/completions"
++	concentrateResponsesPath   = "/v1/responses"
++	concentrateModelsPath      = "/v1/models"
+ )
+ 
+ type Store interface {

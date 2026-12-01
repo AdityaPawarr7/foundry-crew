@@ -1,0 +1,73 @@
+ .env.example                 | 18 +++++++++++++++++-
+ backend/open_webui/config.py | 22 ++++++++++++++++++++++
+ 2 files changed, 39 insertions(+), 1 deletion(-)
+
+diff --git a/.env.example b/.env.example
+index b0790e0..f777ae7 100644
+--- a/.env.example
++++ b/.env.example
+@@ -3,7 +3,23 @@
+ OLLAMA_BASE_URL='http://localhost:11434'
+ 
+ OPENAI_API_BASE_URL=''
+-OPENAI_API_KEY=''
++OPENAI_API_KEY=
++
++# --------------------------------------------------------------------
++# Concentrate AI  (https://api.concentrate.ai)
++# OpenAI-compatible provider — models: auto, gpt-4.1, gpt-4.1-mini,
++#   claude-sonnet-4-5, claude-haiku-4-5, gemini-2.5-pro, etc.
++#
++# Option A (recommended): set the key below; Open WebUI will
++#   automatically register https://api.concentrate.ai/v1 on startup.
++#   A server restart is required for changes to take effect.
++CONCENTRATE_API_KEY=
++# CONCENTRATE_API_BASE_URL=https://api.concentrate.ai/v1
++#
++# Option B: add it manually alongside other OpenAI-compatible endpoints.
++# OPENAI_API_BASE_URLS=https://api.openai.com/v1;https://api.concentrate.ai/v1
++# OPENAI_API_KEYS=sk-openai-key;your-concentrate-key
++# --------------------------------------------------------------------''
+ 
+ # With WEBSOCKET_MANAGER=redis, room channels require PUBLISH, SUBSCRIBE and
+ # UNSUBSCRIBE/PING permissions plus channel ACLs &socketio and &socketio#*.
+diff --git a/backend/open_webui/config.py b/backend/open_webui/config.py
+index 8374386..0428230 100644
+--- a/backend/open_webui/config.py
++++ b/backend/open_webui/config.py
+@@ -46,6 +46,20 @@ async def seed_registered_defaults():
+     await Config.repair_config_rows()
+     await Config.seed_defaults(DEFAULT_CONFIG)
+ 
++    # Auto-register Concentrate as an OpenAI-compatible provider when
++    # CONCENTRATE_API_KEY is set and not already stored in the DB config.
++    if CONCENTRATE_API_KEY:
++        stored = await Config.get_many('openai.api_base_urls', 'openai.api_keys')
++        stored_urls = stored.get('openai.api_base_urls') or []
++        stored_keys = stored.get('openai.api_keys') or []
++        if CONCENTRATE_API_BASE_URL not in stored_urls:
++            stored_urls = list(stored_urls) + [CONCENTRATE_API_BASE_URL]
++            stored_keys = list(stored_keys) + [CONCENTRATE_API_KEY]
++            await Config.upsert({
++                'openai.api_base_urls': stored_urls,
++                'openai.api_keys': stored_keys,
++            })
++
+ 
+ async def async_reset_config():
+     await Config.clear()
+@@ -304,6 +318,14 @@ if _ollama_api_configs:
+ 
+ ENABLE_OPENAI_API = os.getenv('ENABLE_OPENAI_API', 'True').lower() == 'true'
+ 
++# CONCENTRATE_API
++# Concentrate is an OpenAI-compatible provider (https://api.concentrate.ai/v1).
++# Set CONCENTRATE_API_KEY (and optionally CONCENTRATE_API_BASE_URL) in your
++# environment. Open WebUI will automatically add it to the active provider list
++# on startup via seed_registered_defaults().
++CONCENTRATE_API_BASE_URL = os.getenv('CONCENTRATE_API_BASE_URL', 'https://api.concentrate.ai/v1')
++CONCENTRATE_API_KEY = os.getenv('CONCENTRATE_API_KEY', '')
++
+ 
+ OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', '')
+ OPENAI_API_BASE_URL = os.getenv('OPENAI_API_BASE_URL', '')

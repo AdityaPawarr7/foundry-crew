@@ -25,6 +25,21 @@ def sh(cmd: list[str], cwd: str | None = None, timeout: int = 120) -> tuple[int,
 
 # ---------- GitHub ----------
 def github_meta(full_name: str) -> dict:
+    try:
+        return _github_meta(full_name)
+    except Exception:
+        # some networks only allow the search API; it returns the same repo object
+        import urllib.parse
+        url = "https://api.github.com/search/repositories?" + urllib.parse.urlencode({"q": f"repo:{full_name}"})
+        req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "foundry-crew"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            items = json.loads(r.read()).get("items", [])
+        if not items:
+            raise
+        return _shape(items[0])
+
+
+def _github_meta(full_name: str) -> dict:
     req = urllib.request.Request(f"https://api.github.com/repos/{full_name}",
                                  headers={"Accept": "application/vnd.github+json",
                                           "User-Agent": "foundry-crew"})
@@ -33,6 +48,10 @@ def github_meta(full_name: str) -> dict:
         req.add_header("Authorization", f"Bearer {tok}")
     with urllib.request.urlopen(req, timeout=30) as r:
         d = json.loads(r.read())
+    return _shape(d)
+
+
+def _shape(d: dict) -> dict:
     return {
         "full_name": d["full_name"],
         "description": (d.get("description") or "")[:300],
@@ -43,7 +62,14 @@ def github_meta(full_name: str) -> dict:
         "archived": d.get("archived", False),
         "pushed_at": d.get("pushed_at"),
         "default_branch": d.get("default_branch"),
+        "topics": d.get("topics", [])[:8],
+        "html_url": d.get("html_url"),
     }
+
+
+def head_sha(root: Path) -> str:
+    _, out = sh(["git", "rev-parse", "HEAD"], cwd=str(root))
+    return out.strip().splitlines()[-1] if out.strip() else ""
 
 
 def clone(full_name: str, workdir: Path) -> Path:

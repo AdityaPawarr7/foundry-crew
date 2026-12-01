@@ -1,0 +1,74 @@
+ .env.example             | 14 ++++++++++++++
+ sgpt/config.py           |  2 ++
+ sgpt/handlers/handler.py | 25 ++++++++++++++++++++-----
+ 3 files changed, 36 insertions(+), 5 deletions(-)
+
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..1950453
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,14 @@
++# ShellGPT environment variables
++
++# --- OpenAI (default) ---
++OPENAI_API_KEY=your-openai-api-key
++
++# --- Concentrate (OpenAI-compatible, https://api.concentrate.ai/v1) ---
++# Set USE_CONCENTRATE=true and provide your Concentrate API key to use Concentrate.
++# Supported models: auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6,
++#   claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4,
++#   gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro,
++#   gemini-2.5-flash, gemini-2.5-flash-lite
++USE_CONCENTRATE=false
++CONCENTRATE_API_KEY=your-concentrate-api-key
++# DEFAULT_MODEL=auto
+diff --git a/sgpt/config.py b/sgpt/config.py
+index 283e9c2..568e167 100644
+--- a/sgpt/config.py
++++ b/sgpt/config.py
+@@ -35,6 +35,8 @@ DEFAULT_CONFIG = {
+     "API_BASE_URL": os.getenv("API_BASE_URL", "default"),
+     "PRETTIFY_MARKDOWN": os.getenv("PRETTIFY_MARKDOWN", "true"),
+     "USE_LITELLM": os.getenv("USE_LITELLM", "false"),
++    "USE_CONCENTRATE": os.getenv("USE_CONCENTRATE", "false"),
++    "CONCENTRATE_API_KEY": os.getenv("CONCENTRATE_API_KEY", ""),
+     "SHELL_INTERACTION": os.getenv("SHELL_INTERACTION ", "true"),
+     "MARKDOWN_LIVE_VERTICAL_OVERFLOW": os.getenv(
+         "MARKDOWN_LIVE_VERTICAL_OVERFLOW", "visible"
+diff --git a/sgpt/handlers/handler.py b/sgpt/handlers/handler.py
+index a3a34bb..bc1b79f 100644
+--- a/sgpt/handlers/handler.py
++++ b/sgpt/handlers/handler.py
+@@ -14,11 +14,26 @@ completion: Callable[..., Any] = lambda *args, **kwargs: Generator[Any, None, No
+ 
+ base_url = cfg.get("API_BASE_URL")
+ use_litellm = cfg.get("USE_LITELLM") == "true"
+-additional_kwargs = {
+-    "timeout": int(cfg.get("REQUEST_TIMEOUT")),
+-    "api_key": cfg.get("OPENAI_API_KEY"),
+-    "base_url": None if base_url == "default" else base_url,
+-}
++use_concentrate = cfg.get("USE_CONCENTRATE") == "true"
++
++if use_concentrate:
++    _concentrate_api_key = cfg.get("CONCENTRATE_API_KEY")
++    if not _concentrate_api_key:
++        raise ValueError(
++            "CONCENTRATE_API_KEY is not set. "
++            "Please set it in your environment or ~/.config/shell_gpt/.sgptrc"
++        )
++    additional_kwargs = {
++        "timeout": int(cfg.get("REQUEST_TIMEOUT")),
++        "api_key": _concentrate_api_key,
++        "base_url": "https://api.concentrate.ai/v1",
++    }
++else:
++    additional_kwargs = {
++        "timeout": int(cfg.get("REQUEST_TIMEOUT")),
++        "api_key": cfg.get("OPENAI_API_KEY"),
++        "base_url": None if base_url == "default" else base_url,
++    }
+ 
+ if use_litellm:
+     import litellm  # type: ignore

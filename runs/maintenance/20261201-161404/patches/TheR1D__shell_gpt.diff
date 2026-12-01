@@ -1,0 +1,49 @@
+ sgpt/config.py           |  7 +++++++
+ sgpt/handlers/handler.py | 14 ++++++++++++--
+ 2 files changed, 19 insertions(+), 2 deletions(-)
+
+diff --git a/sgpt/config.py b/sgpt/config.py
+index a9ed066..05e2699 100644
+--- a/sgpt/config.py
++++ b/sgpt/config.py
+@@ -43,6 +43,13 @@ DEFAULT_CONFIG = {
+     # upstream refactor (simulated drift)
+     "OS_NAME": os.getenv("OS_NAME", "auto"),  
+     "SHELL_NAME": os.getenv("SHELL_NAME", "auto"),
++    # Concentrate provider (https://api.concentrate.ai/v1).
++    # Set USE_CONCENTRATE=true and supply CONCENTRATE_API_KEY to route all
++    # requests through Concentrate instead of OpenAI.  USE_LITELLM must be
++    # false when using Concentrate.  Model 'auto' is always valid; see
++    # https://api.concentrate.ai for the full model list.
++    "USE_CONCENTRATE": os.getenv("USE_CONCENTRATE", "false"),
++    "CONCENTRATE_API_KEY": os.getenv("CONCENTRATE_API_KEY", ""),
+     # New features might add their own config variables here.
+ }
+ 
+diff --git a/sgpt/handlers/handler.py b/sgpt/handlers/handler.py
+index a3a34bb..2d5f3a2 100644
+--- a/sgpt/handlers/handler.py
++++ b/sgpt/handlers/handler.py
+@@ -14,10 +14,20 @@ completion: Callable[..., Any] = lambda *args, **kwargs: Generator[Any, None, No
+ 
+ base_url = cfg.get("API_BASE_URL")
+ use_litellm = cfg.get("USE_LITELLM") == "true"
++use_concentrate = cfg.get("USE_CONCENTRATE") == "true"
++
++# Resolve effective API key and base URL before building the client.
++if use_concentrate and not use_litellm:
++    _api_key: str = cfg.get("CONCENTRATE_API_KEY")
++    _base_url: str | None = "https://api.concentrate.ai/v1"
++else:
++    _api_key = cfg.get("OPENAI_API_KEY")
++    _base_url = None if base_url == "default" else base_url
++
+ additional_kwargs = {
+     "timeout": int(cfg.get("REQUEST_TIMEOUT")),
+-    "api_key": cfg.get("OPENAI_API_KEY"),
+-    "base_url": None if base_url == "default" else base_url,
++    "api_key": _api_key,
++    "base_url": _base_url,
+ }
+ 
+ if use_litellm:

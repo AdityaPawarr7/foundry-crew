@@ -1,0 +1,132 @@
+ llm/default_plugins/concentrate_models.py | 155 ++++++++++++++++++++++++++++++
+ llm/plugins.py                            |   1 +
+ 2 files changed, 156 insertions(+)
+
+model_id as the OpenAI model name.
++        super().__init__(concentrate_model_id, **kwargs)
++        # Override the API base URL.
++        self.api_base = CONCENTRATE_API_BASE
++
++    def get_client(self, key):
++        """Return an openai.OpenAI client pointed at Concentrate."""
++        import openai
++
++        return openai.OpenAI(
++            api_key=key,
++            base_url=CONCENTRATE_API_BASE,
++        )
++
++    def get_async_client(self, key):
++        """Return an openai.AsyncOpenAI client pointed at Concentrate."""
++        import openai
++
++        return openai.AsyncOpenAI(
++            api_key=key,
++            base_url=CONCENTRATE_API_BASE,
++        )
++
++
++class ConcentrateAsyncChat(AsyncChat):
++    """Asynchronous chat model routed through Concentrate."""
++
++    needs_key = CONCENTRATE_KEY_NAME
++    key_env_var = "CONCENTRATE_API_KEY"
++
++    def __init__(self, model_id, **kwargs):
++        concentrate_model_id = model_id
++        super().__init__(concentrate_model_id, **kwargs)
++        self.api_base = CONCENTRATE_API_BASE
++
++    def get_client(self, key):
++        import openai
++
++        return openai.OpenAI(
++            api_key=key,
++            base_url=CONCENTRATE_API_BASE,
++        )
++
++    def get_async_client(self, key):
++        import openai
++
++        return openai.AsyncOpenAI(
++            api_key=key,
++            base_url=CONCENTRATE_API_BASE,
++        )
++
++
++# ---------------------------------------------------------------------------
++# Model catalogue
++# ---------------------------------------------------------------------------
++# Each entry: (model_id, aliases, kwargs)
++# Add or remove entries here as Concentrate's catalogue evolves.
++_CONCENTRATE_MODELS = [
++    (
++        "claude-sonnet-4-6",
++        ("concentrate/claude-sonnet-4-6",),
++        {"vision": True, "supports_schema": True, "supports_tools": True},
++    ),
++    (
++        "auto",
++        ("concentrate/auto",),
++        {"vision": True, "supports_schema": True, "supports_tools": True},
++    ),
++]
++
++
++@hookimpl
++def register_models(register):
++    for model_id, aliases, kwargs in _CONCENTRATE_MODELS:
++        # Prefix the llm model id so it doesn't clash with OpenAI models.
++        llm_model_id = f"concentrate/{model_id}"
++        register(
++            ConcentrateChat(llm_model_id, **kwargs),
++            ConcentrateAsyncChat(llm_model_id, **kwargs),
++            aliases=aliases,
++        )
++
++
++@hookimpl
++def register_commands(cli):
++    """Register a `llm concentrate` sub-command group."""
++    import click
++    import httpx
++
++    @cli.group(name="concentrate")
++    def concentrate_group():
++        "Commands for the Concentrate AI provider."
++
++    @concentrate_group.command(name="models")
++    def list_models():
++        "List models available from the Concentrate API."
++        key = llm.get_key("", CONCENTRATE_KEY_NAME, "CONCENTRATE_API_KEY")
++        if not key:
++            raise click.ClickException(
++                "No Concentrate API key found. "
++                "Run: llm keys set concentrate"
++            )
++        response = httpx.get(
++            f"{CONCENTRATE_API_BASE}/models",
++            headers={"Authorization": f"Bearer {key}"},
++            timeout=15,
++        )
++        try:
++            response.raise_for_status()
++        except httpx.HTTPStatusError as exc:
++            raise click.ClickException(f"API error: {exc}") from exc
++        data = response.json()
++        models = data.get("data", data) if isinstance(data, dict) else data
++        for m in models:
++            mid = m.get("id", m) if isinstance(m, dict) else m
++            click.echo(mid)
+diff --git a/llm/plugins.py b/llm/plugins.py
+index 49a134d..177bb91 100644
+--- a/llm/plugins.py
++++ b/llm/plugins.py
+@@ -10,6 +10,7 @@ from . import hookspecs
+ DEFAULT_PLUGINS = (
+     "llm.default_plugins.openai_models",
+     "llm.default_plugins.default_tools",
++    "llm.default_plugins.concentrate_models",
+ )
+ 
+ pm = pluggy.PluginManager("llm")

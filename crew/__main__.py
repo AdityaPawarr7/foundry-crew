@@ -29,6 +29,9 @@ def main():
     r.add_argument("--workers", type=int, default=3)
     r.add_argument("--label", default="")
     r.add_argument("--pin", default="", help="comma-separated repos to use instead of the Scout's picks")
+    sy = sub.add_parser("sync", help="Maintainer: re-check finished patches against upstream + Concentrate")
+    sy.add_argument("--run", default=None, help="run id (default: latest)")
+    sy.add_argument("--simulate-drift", action="store_true")
     sub.add_parser("dashboard", help="rebuild dashboard.html from runs/")
     a = ap.parse_args()
     if a.cmd == "run":
@@ -37,6 +40,11 @@ def main():
                 top_n=a.top, workers=a.workers, label=a.label,
                 pin=[x.strip() for x in a.pin.split(",") if x.strip()] or None)
         print(f"\ntrace: {d / 'trace.json'}")
+    if a.cmd == "sync":
+        from .maintainer import sync
+        d = sync(ROOT, a.run, a.simulate_drift,
+                 Path(os.environ.get("CREW_WORKDIR", str(Path.home() / ".crew-work"))))
+        print(f"\nmaintenance trace: {d / 'trace.json'}")
     from .dashboard import build
     print("dashboard:", build(ROOT / "runs", ROOT / "dashboard.html"))
 

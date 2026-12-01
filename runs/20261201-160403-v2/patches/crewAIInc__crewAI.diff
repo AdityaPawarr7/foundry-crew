@@ -1,0 +1,107 @@
+ lib/crewai/src/crewai/llm.py                       | 20 ++++++
+ .../crewai/llms/providers/concentrate/__init__.py  |  0
+ .../llms/providers/concentrate/completion.py       | 80 ++++++++++++++++++++++
+ 3 files changed, 100 insertions(+)
+
+    """Return the native provider class for *provider*, or None for LiteLLM."""
++        # Import here to avoid circular imports at module load time.
++        from crewai.llms.providers.openai.completion import OpenAICompletion  # noqa: F401 (already imported elsewhere)
++
++        _NATIVE_PROVIDERS: dict[str, type[BaseLLM]] = {
++            "openai": OpenAICompletion,
++            "concentrate": ConcentrateCompletion,
++        }
++        return _NATIVE_PROVIDERS.get(provider)
++
+     @classmethod
+     def _resolve_route(cls, model: str, kwargs: dict[str, Any]) -> _Route:
+         """Decide which class ``LLM(model, **kwargs)`` constructs, without building it.
+diff --git a/lib/crewai/src/crewai/llms/providers/concentrate/__init__.py b/lib/crewai/src/crewai/llms/providers/concentrate/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/lib/crewai/src/crewai/llms/providers/concentrate/completion.py b/lib/crewai/src/crewai/llms/providers/concentrate/completion.py
+new file mode 100644
+index 0000000..06dce20
+--- /dev/null
++++ b/lib/crewai/src/crewai/llms/providers/concentrate/completion.py
+@@ -0,0 +1,80 @@
++"""Concentrate LLM provider – OpenAI-compatible endpoint.
++
++Base URL : https://api.concentrate.ai/v1
++Auth     : Authorization: Bearer <CONCENTRATE_API_KEY>
++APIs     : /v1/chat/completions  (OpenAI Chat Completions compatible)
++           /v1/responses         (OpenAI Responses compatible)
++           GET /v1/models
++
++Usage::
++
++    from crewai import LLM
++
++    llm = LLM(model="concentrate/auto")          # or any model id from /v1/models
++    llm = LLM(model="concentrate/gpt-4.1")
++    llm = LLM(model="concentrate/claude-sonnet-4-5")
++
++Set the environment variable ``CONCENTRATE_API_KEY`` before use.
++"""
++from __future__ import annotations
++
++import os
++from typing import Any, Literal
++
++from pydantic import model_validator
++
++from crewai.llms.providers.openai.completion import OpenAICompletion
++
++_CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++
++
++class ConcentrateCompletion(OpenAICompletion):
++    """Concentrate provider – thin wrapper around OpenAICompletion.
++
++    Automatically sets:
++    * ``api_base`` → https://api.concentrate.ai/v1
++    * ``api_key``  → value of the ``CONCENTRATE_API_KEY`` environment variable
++    * ``custom_openai`` → True  (tells OpenAICompletion to use the custom endpoint)
++    * ``provider``      → "concentrate"
++    """
++
++    llm_type: Literal["concentrate"] = "concentrate"  # type: ignore[assignment]
++
++    @model_validator(mode="before")
++    @classmethod
++    def _inject_concentrate_defaults(cls, data: Any) -> Any:
++        if not isinstance(data, dict):
++            return data
++
++        # Always point at the Concentrate endpoint.
++        data.setdefault("api_base", _CONCENTRATE_BASE_URL)
++        data.setdefault("base_url", _CONCENTRATE_BASE_URL)
++
++        # Read the API key from the environment; never fall back to OPENAI_API_KEY.
++        api_key = data.get("api_key") or os.environ.get("CONCENTRATE_API_KEY")
++        if api_key:
++            data["api_key"] = api_key
++
++        # Mark as a custom OpenAI-compatible endpoint so OpenAICompletion uses
++        # the configured base_url instead of api.openai.com.
++        data["custom_openai"] = True
++        data["provider"] = "concentrate"
++
++        return data
++
++    @model_validator(mode="after")
++    def _check_concentrate_key(self) -> ConcentrateCompletion:
++        """Raise a clear error when no API key is available."""
++        from crewai.llms.base_llm import MissingAPIKeyError
++
++        key = (
++            getattr(self, "api_key", None)
++            or os.environ.get("CONCENTRATE_API_KEY")
++        )
++        if not key:
++            raise MissingAPIKeyError(
++                "CONCENTRATE_API_KEY environment variable is not set. "
++                "Obtain a key from https://concentrate.ai and export it:\n"
++                "  export CONCENTRATE_API_KEY=your-key-here"
++            )
++        return self

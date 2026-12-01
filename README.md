@@ -1,39 +1,57 @@
 # Foundry Crew
 
-A multi-agent pipeline that takes open-source LLM projects and makes them **Concentrate-compatible**
-(adds [Concentrate](https://concentrate.ai), an OpenAI-compatible LLM gateway, as a provider).
-It grew out of [foundry](https://github.com/AdityaPawarr7/foundry) and automates its agent playbook.
+A multi-agent pipeline that **finds** open-source LLM projects, **grades** them, **plans** a
+first-class [Concentrate](https://concentrate.ai) provider for each, **builds and verifies** the
+patch, gets it **reviewed**, and **keeps it up to date** as upstream changes. It grew out of
+[foundry](https://github.com/AdityaPawarr7/foundry) and automates that project's agent playbook.
 
-Built for Project 3b (Multi-agent workflow).
+Built for Project 3b (Multi-agent workflow). The write-up is in **[REPORT.md](REPORT.md)**;
+open **`dashboard.html`** to explore every run.
 
 ## Agents
 
 | Agent | Kind | Role |
 |---|---|---|
-| Scout | LLM | Ranks candidate GitHub repos and picks which ones to attempt |
-| Recon | LLM | Maps the stack and finds where LLM providers are wired in (playbook Phase 0) |
-| Adapter | LLM | Writes the patch as exact find/replace edits (playbook Phase 3) |
-| Verifier | Deterministic tools | Applies the edits and checks syntax, base URL, env-var key and no hardcoded secrets |
-| Reviewer | LLM | Approves the patch or sends feedback back to the Adapter (loops up to `max_rounds`) |
-| Judge | LLM, outside the loop | Independent grader: fixed rubric, different model family (GPT), identical across versions |
+| Discovery | Tool | Searches GitHub for candidate LLM projects |
+| Scout | LLM | Grades each candidate on fit, effort, reach, license and activity; go / no-go |
+| Recon | LLM | Maps the stack and finds where LLM providers are wired in |
+| Planner | LLM | Writes a first-class integration plan (named provider, own key, model list, docs, non-breaking) |
+| Adapter | LLM | Implements the plan as exact find/replace edits |
+| Verifier | Tool | Applies the edits; checks syntax, base URL, env-var key, no hardcoded secrets |
+| Reviewer | LLM | Checks plan coverage and an A-F checklist; approves or sends feedback (loops) |
+| Judge | LLM, outside the loop | Independent grade: fixed rubric, different model family, same for every version |
+| Maintainer | Tool + Adapter | Re-applies finished patches to the latest upstream, repairs them if they broke, tracks Concentrate's model list |
 
 Every model call goes through Concentrate itself.
+
+## Results (10 pinned repos)
+
+| | v1 | v2 | v3 | v4 | v5 |
+|---|---|---|---|---|---|
+| Approved | 4 | 9 | 8 | 6 | 8 |
+| Pass all checks | 4 | 10 | 9 | 8 | 10 |
+| Judge mean (0-10) | 2.9 | 7.5 | 6.4 | 5.7 | 6.9 |
+
+v1 → v2 is the real gain; a repeat run of v2 shows later differences are within noise. See REPORT.md.
 
 ## Run
 
 ```bash
 echo 'CONCENTRATE_API_KEY=...' > .env
-python3 -m crew run --spec specs/v1                     # baseline
-python3 -m crew run --spec specs/v2 --pin "$(cat .pinned_repos)"   # same repos, refined specs
-python3 -m crew dashboard                               # rebuild dashboard.html
+python3 -m crew run --spec specs/v5 --pin "$(cat .pinned_repos)"   # full pipeline
+python3 -m crew sync                                               # Maintainer: real upstream check
+python3 -m crew sync --simulate-drift                              # Maintainer: exercise the repair path
+python3 -m crew dashboard                                          # rebuild dashboard.html
 ```
 
-No dependencies beyond the Python 3.10+ standard library and `git`.
+Python 3.10+ standard library and `git` only. Schedule `python3 -m crew sync` (cron or a
+scheduled task) to keep integrations fresh.
 
 ## Layout
 
-- `crew/`: orchestrator, agents, tools, the Concentrate client, the trace logger and the dashboard builder
-- `specs/vN/`: versioned agent prompts plus `config.json` (models, rounds, behavior flags). Each iteration is a new version.
+- `crew/`: orchestrator, agents, discovery, maintainer, tools, Concentrate client, trace logger, dashboard builder
+- `specs/v1` … `specs/v5`: versioned agent prompts plus `config.json`; each iteration is a new folder
 - `eval/judge.md`: the fixed evaluation rubric
-- `runs/<id>/trace.json`: the full trace of every run; `runs/<id>/patches/`: the generated diffs
-- `dashboard.html`: self-contained visualization of all runs
+- `runs/<id>/trace.json` and `runs/<id>/patches/`: full traces and diffs; `runs/maintenance/`: Maintainer checks
+- `runs_pilot/`: the first 5-repo pilot runs
+- `dashboard.html`: self-contained visualization of everything above

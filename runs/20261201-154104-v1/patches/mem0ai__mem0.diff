@@ -1,0 +1,121 @@
+ mem0/configs/llms/concentrate.py |  61 +++++++++++++++++
+ mem0/llms/concentrate.py         | 141 +++++++++++++++++++++++++++++++++++++++
+ mem0/llms/utils.py               |   2 +
+ mem0/utils.py                    |   1 +
+ 4 files changed, 205 insertions(+)
+
+lient_proxies=config.http_client_proxies,
++                is_reasoning_model=getattr(config, "is_reasoning_model", None),
++            )
++
++        super().__init__(config)
++
++        if not self.config.model:
++            self.config.model = CONCENTRATE_DEFAULT_MODEL
++
++        api_key = (
++            self.config.api_key
++            or os.environ.get("CONCENTRATE_API_KEY")
++        )
++        if not api_key:
++            raise ValueError(
++                "Concentrate API key is required. Set CONCENTRATE_API_KEY environment variable "
++                "or pass api_key in the config."
++            )
++
++        base_url = (
++            self.config.concentrate_base_url
++            or os.environ.get("CONCENTRATE_BASE_URL")
++            or CONCENTRATE_DEFAULT_BASE_URL
++        )
++
++        self.client = OpenAI(api_key=api_key, base_url=base_url)
++
++    def _parse_response(self, response, tools):
++        """
++        Process the response based on whether tools are used or not.
++
++        Args:
++            response: The raw response from the Concentrate API.
++            tools: The list of tools provided in the request.
++
++        Returns:
++            str or dict: The processed response.
++        """
++        if tools:
++            processed_response = {
++                "content": response.choices[0].message.content,
++                "tool_calls": [],
++            }
++            if response.choices[0].message.tool_calls:
++                for tool_call in response.choices[0].message.tool_calls:
++                    processed_response["tool_calls"].append(
++                        {
++                            "name": tool_call.function.name,
++                            "arguments": json.loads(extract_json(tool_call.function.arguments)),
++                        }
++                    )
++            return processed_response
++        else:
++            return response.choices[0].message.content
++
++    def generate_response(
++        self,
++        messages: List[Dict[str, str]],
++        response_format=None,
++        tools: Optional[List[Dict]] = None,
++        tool_choice: str = "auto",
++        **kwargs,
++    ):
++        """
++        Generate a response using the Concentrate API.
++
++        Args:
++            messages (list): List of message dicts containing 'role' and 'content'.
++            response_format (str or object, optional): Format of the response.
++            tools (list, optional): List of tools the model can call.
++            tool_choice (str, optional): Tool choice method. Defaults to "auto".
++            **kwargs: Additional parameters forwarded to the API.
++
++        Returns:
++            str or dict: The generated response.
++        """
++        params = self._get_supported_params(messages=messages, **kwargs)
++        params.update(
++            {
++                "model": self.config.model,
++                "messages": messages,
++            }
++        )
++
++        if response_format:
++            params["response_format"] = response_format
++        if tools:
++            params["tools"] = tools
++            params["tool_choice"] = tool_choice
++
++        response = self.client.chat.completions.create(**params)
++        parsed_response = self._parse_response(response, tools)
++
++        if self.config.response_callback:
++            try:
++                self.config.response_callback(self, response, params)
++            except Exception as e:
++                logger.error("Error in response_callback: %s", e)
++
++        return parsed_response
+diff --git a/mem0/llms/utils.py b/mem0/llms/utils.py
+new file mode 100644
+index 0000000..b4ba9f3
+--- /dev/null
++++ b/mem0/llms/utils.py
+@@ -0,0 +1,2 @@
++# This module is intentionally minimal; it exists so that the provider
++# registry import path is consistent across the codebase.
+diff --git a/mem0/utils.py b/mem0/utils.py
+new file mode 100644
+index 0000000..0d89192
+--- /dev/null
++++ b/mem0/utils.py
+@@ -0,0 +1 @@
++# Utility shim – kept for backwards compatibility.
