@@ -28,6 +28,7 @@ def build(runs_dir: Path, out: Path) -> Path:
     html = (TEMPLATE.replace("/*__RUNS__*/null", json.dumps(runs).replace("</", "<\\/"))
                     .replace("/*__MAINT__*/null", json.dumps(maint).replace("</", "<\\/")))
     out.write_text(html)
+    (out.parent / "index.html").write_text(html)  # static hosts (Vercel) serve this at /
     return out
 
 

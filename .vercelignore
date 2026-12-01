@@ -1,4 +1,5 @@
 # Deploy only the static dashboard
 *
+!index.html
 !dashboard.html
 !vercel.json
