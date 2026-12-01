@@ -1,0 +1,127 @@
+ .../model_providers/concentrate/__init__.py        |  0
+ .../model_providers/concentrate/concentrate.py     | 41 ++++++++++++++++++++++
+ .../model_providers/concentrate/concentrate.yaml   | 34 ++++++++++++++++++
+ .../model_providers/concentrate/icon_l.svg         |  5 +++
+ .../model_providers/concentrate/icon_s.svg         |  5 +++
+ .../model_providers/concentrate/llm/__init__.py    |  0
+ .../model_providers/concentrate/llm/auto.yaml      | 27 ++++++++++++++
+ .../concentrate/llm/claude-sonnet-4-6.yaml         | 28 +++++++++++++++
+ .../model_providers/concentrate/llm/llm.py         | 22 ++++++++++++
+ 9 files changed, 162 insertions(+)
+
+con_l.svg
+@@ -0,0 +1,5 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40" fill="none">
++  <rect width="80" height="40" rx="8" fill="#4F6EF7"/>
++  <text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle"
++        font-family="sans-serif" font-size="16" font-weight="bold" fill="white">Concentrate</text>
++</svg>
+diff --git a/api/core/model_runtime/model_providers/concentrate/icon_s.svg b/api/core/model_runtime/model_providers/concentrate/icon_s.svg
+new file mode 100644
+index 00000000..e5e4eb6d
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/icon_s.svg
+@@ -0,0 +1,5 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
++  <rect width="40" height="40" rx="8" fill="#4F6EF7"/>
++  <text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle"
++        font-family="sans-serif" font-size="18" font-weight="bold" fill="white">C</text>
++</svg>
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/__init__.py b/api/core/model_runtime/model_providers/concentrate/llm/__init__.py
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/auto.yaml b/api/core/model_runtime/model_providers/concentrate/llm/auto.yaml
+new file mode 100644
+index 00000000..29f9f068
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/auto.yaml
+@@ -0,0 +1,27 @@
++model: auto
++label:
++  en_US: auto
++model_type: llm
++features:
++  - agent-thought
++  - tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_window: 128000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: top_p
++    use_template: top_p
++  - name: max_tokens
++    use_template: max_tokens
++    required: true
++    default: 4096
++    min: 1
++    max: 8192
++pricing:
++  input: '0.0'
++  output: '0.0'
++  unit: '0.001'
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-6.yaml b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-6.yaml
+new file mode 100644
+index 00000000..0e26dbca
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-6.yaml
+@@ -0,0 +1,28 @@
++model: claude-sonnet-4-6
++label:
++  en_US: claude-sonnet-4-6
++model_type: llm
++features:
++  - agent-thought
++  - vision
++  - tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_window: 200000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: top_p
++    use_template: top_p
++  - name: max_tokens
++    use_template: max_tokens
++    required: true
++    default: 4096
++    min: 1
++    max: 8192
++pricing:
++  input: '0.003'
++  output: '0.015'
++  unit: '0.001'
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/llm.py b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
+new file mode 100644
+index 00000000..97b835d6
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
+@@ -0,0 +1,22 @@
++from typing import Optional, Union
++
++from core.model_runtime.model_providers.openai.llm.llm import OpenAILargeLanguageModel
++
++
++class ConcentrateLargeLanguageModel(OpenAILargeLanguageModel):
++    """
++    Concentrate LLM provider — OpenAI-compatible endpoint at https://api.concentrate.ai/v1
++    """
++
++    def _get_base_url(self, credentials: dict) -> str:
++        return "https://api.concentrate.ai/v1"
++
++    def validate_credentials(self, model: str, credentials: dict) -> None:
++        credentials = dict(credentials)
++        credentials.setdefault("openai_api_base", "https://api.concentrate.ai/v1")
++        super().validate_credentials(model, credentials)
++
++    def _create_client(self, credentials: dict, stream: bool = False, **kwargs):
++        credentials = dict(credentials)
++        credentials.setdefault("openai_api_base", "https://api.concentrate.ai/v1")
++        return super()._create_client(credentials, stream=stream, **kwargs)

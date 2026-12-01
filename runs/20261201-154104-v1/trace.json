@@ -478,7 +478,8 @@
    "crewAIInc/crewAI",
    "mem0ai/mem0"
   ],
-  "elapsed_s": 277.48
+  "elapsed_s": 277.48,
+  "rejudged": "2026-12-01 16:47:00"
  },
  "repos": {
   "continuedev/continue": {
@@ -636,7 +637,7 @@
     "llm/default_plugins/concentrate_models.py",
     "llm/plugins.py"
    ],
-   "diff_lines": 117,
+   "diff_lines": 157,
    "checks": [
     {
      "name": "has_edits",
@@ -670,18 +671,18 @@
     }
    ],
    "review_score": 8,
-   "judge_score": 8.7,
+   "judge_score": 6.0,
    "judge": {
     "breakdown": {
-     "correctness": 8,
-     "minimality": 8,
-     "idiomatic": 8,
-     "usability": 9,
-     "safety": 9,
-     "first_class": 10
+     "correctness": 2,
+     "minimality": 7,
+     "idiomatic": 4,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 8
     },
-    "score": 8.7,
-    "comment": "This looks wired correctly as a first-class provider: it registers named Concentrate models, uses the Concentrate base URL, and relies on the OpenAI client which will send Bearer auth. The main caveat is that the diff snippet does not show the full module imports/constants, so there is some residual risk of integration issues despite the overall approach fitting the project well."
+    "score": 6.0,
+    "comment": "It adds a named Concentrate provider with key handling and a CLI command, but the registered models appear to pass `concentrate/<name>` as the actual upstream model ID, which likely breaks requests unless the parent OpenAI classes remap it. The approach is somewhat non-idiomatic because it subclasses internal OpenAI plugin classes and duplicates client methods instead of following a clearer provider abstraction."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -700,7 +701,22 @@
    ],
    "plan_coverage": null,
    "review_checklist": null,
-   "duration_s": 43.7
+   "duration_s": 43.7,
+   "judge_score_truncated": 8.7,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 8,
+     "usability": 9,
+     "safety": 9,
+     "first_class": 10
+    },
+    "score": 8.7,
+    "comment": "This looks wired correctly as a first-class provider: it registers named Concentrate models, uses the Concentrate base URL, and relies on the OpenAI client which will send Bearer auth. The main caveat is that the diff snippet does not show the full module imports/constants, so there is some residual risk of integration issues despite the overall approach fitting the project well."
+   },
+   "diff_chars": 5753,
+   "diff_was_truncated": true
   },
   "gptme/gptme": {
    "status": "verify_failed",
@@ -869,18 +885,18 @@
     }
    ],
    "review_score": 9,
-   "judge_score": 8.2,
+   "judge_score": 7.8,
    "judge": {
     "breakdown": {
-     "correctness": 9,
+     "correctness": 8,
      "minimality": 9,
      "idiomatic": 8,
      "usability": 6,
      "safety": 9,
-     "first_class": 8
+     "first_class": 7
     },
-    "score": 8.2,
-    "comment": "This looks functionally correct: it adds a named `concentrate` provider on the main provider path, uses the right default base URL, and passes the API key/base URL into `ChatOpenAI` so Bearer auth should work. It loses points because the patch shown does not update centralized config/docs like `.env.example` or provider settings, so discoverability is only partial rather than fully first-class."
+    "score": 7.8,
+    "comment": "This likely works: it adds a named 'concentrate' provider on the generic provider path, uses the correct default base URL, and passes the API key/base URL into ChatOpenAI, which should use Bearer auth. However, the patch shown does not include docs/config surface updates for discoverability, and first-class support is only partial since it adds backend selection but no visible provider-specific settings/model list/UI/CLI integration."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY",
@@ -910,7 +926,22 @@
    ],
    "plan_coverage": null,
    "review_checklist": null,
-   "duration_s": 35.0
+   "duration_s": 35.0,
+   "judge_score_truncated": 8.2,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 9,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 6,
+     "safety": 9,
+     "first_class": 8
+    },
+    "score": 8.2,
+    "comment": "This looks functionally correct: it adds a named `concentrate` provider on the main provider path, uses the right default base URL, and passes the API key/base URL into `ChatOpenAI` so Bearer auth should work. It loses points because the patch shown does not update centralized config/docs like `.env.example` or provider settings, so discoverability is only partial rather than fully first-class."
+   },
+   "diff_chars": 3024,
+   "diff_was_truncated": false
   },
   "kardolus/chatgpt-cli": {
    "status": "verify_failed",
@@ -1150,7 +1181,7 @@
     "api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-6.yaml",
     "api/core/model_runtime/model_providers/concentrate/llm/llm.py"
    ],
-   "diff_lines": 88,
+   "diff_lines": 163,
    "checks": [
     {
      "name": "has_edits",
@@ -1184,18 +1215,18 @@
     }
    ],
    "review_score": 8,
-   "judge_score": 8.3,
+   "judge_score": 8.0,
    "judge": {
     "breakdown": {
      "correctness": 8,
-     "minimality": 9,
+     "minimality": 8,
      "idiomatic": 8,
      "usability": 7,
-     "safety": 9,
+     "safety": 8,
      "first_class": 9
     },
-    "score": 8.3,
-    "comment": "This looks like a proper first-class provider wired through Dify\u2019s provider registry, reusing the OpenAI-compatible implementation while forcing Concentrate\u2019s base URL and exposing named models. The main risk is whether the provider YAML/credential schema fully matches Dify\u2019s expected provider metadata for UI validation and Bearer-key auth, but the core routing approach is sound."
+    "score": 8.0,
+    "comment": "This is a real first-class provider wired through Dify\u2019s provider registry, with the correct Concentrate base URL and Bearer auth inherited from the OpenAI-compatible implementation. Main concerns are that it advertises text-embedding without any embedding implementation shown, and the provider-level validation oddly treats 404 from /models as acceptable."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -1241,7 +1272,22 @@
    ],
    "plan_coverage": null,
    "review_checklist": null,
-   "duration_s": 62.4
+   "duration_s": 62.4,
+   "judge_score_truncated": 8.3,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 7,
+     "safety": 9,
+     "first_class": 9
+    },
+    "score": 8.3,
+    "comment": "This looks like a proper first-class provider wired through Dify\u2019s provider registry, reusing the OpenAI-compatible implementation while forcing Concentrate\u2019s base URL and exposing named models. The main risk is whether the provider YAML/credential schema fully matches Dify\u2019s expected provider metadata for UI validation and Bearer-key auth, but the core routing approach is sound."
+   },
+   "diff_chars": 8151,
+   "diff_was_truncated": true
   },
   "Aider-AI/aider": {
    "status": "approved",
@@ -1314,18 +1360,18 @@
     }
    ],
    "review_score": 8,
-   "judge_score": 4.0,
+   "judge_score": 4.2,
    "judge": {
     "breakdown": {
      "correctness": 2,
-     "minimality": 6,
+     "minimality": 7,
      "idiomatic": 3,
      "usability": 2,
      "safety": 8,
      "first_class": 3
     },
-    "score": 4.0,
-    "comment": "This adds helper files and model metadata, but nothing in the shown diff wires Concentrate into aider's actual CLI/config/env parsing or the LLM call path, so it likely would not work end-to-end. It is also not clearly first-class in the provider list/settings and appears closer to an incomplete OpenAI-compatible shim than a selectable provider."
+    "score": 4.2,
+    "comment": "This adds helper files and model settings, but nothing in the shown patch wires them into aider\u2019s actual provider selection, CLI/config parsing, alias list, or litellm call path, so Concentrate likely would not work end-to-end. It is safe and fairly contained, but not first-class as submitted because the documented flags/settings are not implemented in the diff."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY",
@@ -1344,7 +1390,22 @@
    ],
    "plan_coverage": null,
    "review_checklist": null,
-   "duration_s": 99.0
+   "duration_s": 99.0,
+   "judge_score_truncated": 4.0,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 2,
+     "minimality": 6,
+     "idiomatic": 3,
+     "usability": 2,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 4.0,
+    "comment": "This adds helper files and model metadata, but nothing in the shown diff wires Concentrate into aider's actual CLI/config/env parsing or the LLM call path, so it likely would not work end-to-end. It is also not clearly first-class in the provider list/settings and appears closer to an incomplete OpenAI-compatible shim than a selectable provider."
+   },
+   "diff_chars": 3721,
+   "diff_was_truncated": false
   },
   "crewAIInc/crewAI": {
    "status": "verify_failed",

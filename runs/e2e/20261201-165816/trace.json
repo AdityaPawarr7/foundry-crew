@@ -1,0 +1,951 @@
+{
+ "meta": {
+  "kind": "e2e",
+  "of_run": "20261201-160400-v5",
+  "spec_version": "v5",
+  "sentinel": "4183",
+  "started": "2026-12-01 16:58:16",
+  "elapsed_s": 178.27
+ },
+ "repos": {
+  "TheR1D/shell_gpt": {
+   "status": "fail_control",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e .",
+    "env": {
+     "USE_CONCENTRATE": "true",
+     "USE_LITELLM": "false"
+    },
+    "smoke": "mkdir -p \"$HOME/.config/shell_gpt\" && cat > \"$HOME/.config/shell_gpt/.sgptrc\" << 'EOF'\nOPENAI_API_KEY=invalid-key\nAPI_BASE_URL=default\nCHAT_CACHE_LENGTH=100\nCHAT_CACHE_PATH=/tmp/shell_gpt/chat_cache\nCACHE_LENGTH=100\nCACHE_PATH=/tmp/shell_gpt/cache\nREQUEST_TIMEOUT=60\nDEFAULT_MODEL=auto\nDEFAULT_COLOR=magenta\nROLE_STORAGE_PATH=/tmp/shell_gpt/roles\nDEFAULT_EXECUTE_SHELL_CMD=false\nDISABLE_STREAMING=false\nDEFAULT_TEMPERATURE=0.0\nDEFAULT_TOP_P=1.0\nMARKDOWN_LIVE_REFRESH_INTERVAL=0\nOS_NAME=auto\nSHELL_NAME=auto\nUSE_LITELLM=false\nUSE_CONCENTRATE=true\nEOF\nsgpt --model auto 'What is 47 * 89? Reply with only the number.'",
+    "why": "Pre-populates ~/.config/shell_gpt/.sgptrc with all required config keys (including USE_CONCENTRATE=true) so sgpt doesn't try to interactively prompt for setup, then routes the prompt through the patched Concentrate code path using CONCENTRATE_API_KEY from the environment.",
+    "skip": null
+   },
+   "attempts": 2,
+   "positive": {
+    "exit": 0,
+    "out": "4183                                                                            \nWarning: Input is not a terminal (fd=0).\n"
+   },
+   "negative": {
+    "exit": 0,
+    "out": "4183                                                                            \nWarning: Input is not a terminal (fd=0).\n"
+   },
+   "duration_s": 35.6
+  },
+  "simonw/llm": {
+   "status": "pass",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e .",
+    "env": {
+     "CONCENTRATE_API_KEY": "",
+     "LLM_USER_PATH": "/tmp/llm-e2e-home"
+    },
+    "smoke": "llm keys set concentrate <<< \"$CONCENTRATE_API_KEY\" && llm -m concentrate/auto \"What is 47 * 89? Reply with only the number.\"",
+    "why": "Exercises the new concentrate_models.py default plugin: the Chat model is instantiated with model_id='concentrate/auto', api_base='https://api.concentrate.ai/v1', needs_key='concentrate', and the llm CLI resolves the key from the 'concentrate' key slot set via 'llm keys set concentrate', then sends the prompt through the patched OpenAI-compatible Chat path to api.concentrate.ai.",
+    "skip": null
+   },
+   "attempts": 1,
+   "positive": {
+    "exit": 0,
+    "out": "4183\n\n/usr/lib/python3.12/getpass.py:91: GetPassWarning: Can not control echo on the terminal.\n  passwd = fallback_getpass(prompt, stream)\nWarning: Password input may be echoed.\nEnter key: \n"
+   },
+   "negative": {
+    "exit": 1,
+    "out": "\n/usr/lib/python3.12/getpass.py:91: GetPassWarning: Can not control echo on the terminal.\n  passwd = fallback_getpass(prompt, stream)\nWarning: Password input may be echoed.\nEnter key: \nError: Error code: 401 - Invalid API key\n"
+   },
+   "duration_s": 22.8
+  },
+  "gptme/gptme": {
+   "status": "fail_setup",
+   "stage": "setup",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e '.[minimal]'",
+    "env": {
+     "GPTME_NONINTERACTIVE": "1",
+     "GPTME_TRUST_PROJECT_SHELL": "1"
+    },
+    "smoke": "python -c \"\nimport os\nfrom gptme.llm import init_llm, reply\nfrom gptme.message import Message\nfrom gptme.config import get_config\n\nconfig = get_config()\nmodel = 'concentrate/auto'\ninit_llm('concentrate')\nmsgs = [Message('user', 'What is 47 * 89? Reply with only the number.')]\nresponse = reply(msgs, model=model, stream=False)\nprint(response.content)\n\"",
+    "why": "Bypasses the CLI's Provider literal validation by calling gptme's public llm.init_llm() and llm.reply() directly, which routes through init_concentrate() to https://api.concentrate.ai/v1 using CONCENTRATE_API_KEY.",
+    "skip": null
+   },
+   "attempts": 3,
+   "positive": {
+    "stage": "setup",
+    "exit": 2,
+    "out": "\nwarning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.\nUsing CPython 3.12.3 interpreter at: /usr/bin/python3.12\nCreating virtual environment at: .e2e-venv\nerror: Failed to create virtual environment\n  Caused by: A virtual environment already exists at: .e2e-venv\n\nhint: Use the `--clear` flag or set `UV_VENV_CLEAR=1` to replace the existing virtual environment\n"
+   },
+   "detail": "\nwarning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.\nUsing CPython 3.12.3 interpreter at: /usr/bin/python3.12\nCreating virtual environment at: .e2e-venv\nerror: Failed to create virtual environment\n  Caused by: A virtual environment already exists at: .e2e-venv\n\nhint: Use the `--clear` flag or set `UV_VENV_CLEAR=1` to replace the existing virtual environment\n",
+   "duration_s": 71.7
+  },
+  "kardolus/chatgpt-cli": {
+   "status": "fail_setup",
+   "stage": "setup",
+   "plan": {
+    "setup": "GOTOOLCHAIN=local go build -o chatgpt-cli ./cmd/chatgpt && mkdir -p \"${HOME}/.config/chatgpt-cli\" && cp config/concentrate.yaml \"${HOME}/.config/chatgpt-cli/config.concentrate.yaml\"",
+    "env": {},
+    "smoke": "PATH=\"$(pwd):$PATH\" chatgpt-cli --config concentrate 'What is 47 * 89? Reply with only the number.'",
+    "why": "Exercises the new Concentrate provider path: --config concentrate loads config.concentrate.yaml which sets url=https://api.concentrate.ai, auth_header=Authorization, auth_token_prefix='Bearer ', and reads CONCENTRATE_API_KEY, routing the chat/completions request through the patched provider code instead of OpenAI.",
+    "skip": null
+   },
+   "attempts": 3,
+   "positive": {
+    "stage": "setup",
+    "exit": 1,
+    "out": "\ngo: go.mod requires go >= 1.25.0 (running go 1.24.7; GOTOOLCHAIN=local)\n"
+   },
+   "detail": "\ngo: go.mod requires go >= 1.25.0 (running go 1.24.7; GOTOOLCHAIN=local)\n",
+   "duration_s": 17.1
+  },
+  "assafelovic/gpt-researcher": {
+   "status": "fail_positive",
+   "stage": "positive",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e . --no-build-isolation 2>/dev/null || uv pip install --python .e2e-venv/bin/python -e . ; uv pip install --python .e2e-venv/bin/python json-repair langchain-openai langchain langchain-core langchain-community openai python-dotenv pydantic",
+    "env": {
+     "FAST_LLM": "concentrate:auto",
+     "SMART_LLM": "concentrate:auto",
+     "STRATEGIC_LLM": "concentrate:auto"
+    },
+    "smoke": "python -c \"\nimport os, asyncio, sys\nsys.path.insert(0, '.')\nos.environ.setdefault('TAVILY_API_KEY', 'dummy')\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\nprovider = GenericLLMProvider.from_provider('concentrate', model='auto')\nresult = asyncio.run(provider.get_chat_response('What is 47 * 89? Reply with only the number.', logging=False))\nprint(result)\n\"",
+    "why": "Calls GenericLLMProvider.from_provider('concentrate', model='auto') which exercises the new elif branch constructing a ChatOpenAI instance pointed at api.concentrate.ai/v1 with CONCENTRATE_API_KEY, then invokes get_chat_response to send the sentinel prompt through the patched Concentrate code path.",
+    "skip": null
+   },
+   "attempts": 3,
+   "positive": {
+    "stage": "positive",
+    "exit": 1,
+    "out": "\nTraceback (most recent call last):\n  File \"<string>\", line 7, in <module>\nTypeError: GenericLLMProvider.get_chat_response() missing 1 required positional argument: 'stream'\n"
+   },
+   "detail": "\nTraceback (most recent call last):\n  File \"<string>\", line 7, in <module>\nTypeError: GenericLLMProvider.get_chat_response() missing 1 required positional argument: 'stream'\n",
+   "duration_s": 66.3
+  },
+  "open-webui/open-webui": {
+   "status": "skipped",
+   "detail": "The smoke command above uses the openai SDK directly against Concentrate rather than going through the project's own HTTP server (which requires a full DB, migrations, and frontend build that exceed the 8-minute setup limit). A true end-to-end test via the project's own code paths (FastAPI routes) is not feasible in this environment.",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python fastapi uvicorn pydantic aiohttp httpx aiofiles loguru sqlalchemy aiosqlite alembic python-multipart itsdangerous orjson PyJWT authlib openai requests",
+    "env": {
+     "CONCENTRATE_API_KEY": "",
+     "ENABLE_CONCENTRATE_API": "true",
+     "OLLAMA_BASE_URL": "",
+     "WEBUI_SECRET_KEY": "test-secret-key-e2e"
+    },
+    "smoke": "python -c \"\nimport os, sys\nsys.path.insert(0, 'backend')\n\n# Verify config injection\nos.environ['CONCENTRATE_API_KEY'] = os.environ['CONCENTRATE_API_KEY']\nos.environ['ENABLE_CONCENTRATE_API'] = 'true'\nos.environ['OLLAMA_BASE_URL'] = ''\nos.environ['OPENAI_API_KEY'] = 'invalid-key'\nos.environ['OPENAI_API_BASE_URL'] = ''\n\nfrom open_webui.config import OPENAI_API_BASE_URLS, OPENAI_API_KEYS, CONCENTRATE_API_BASE_URL, CONCENTRATE_API_KEY\n\nassert 'https://api.concentrate.ai/v1' in OPENAI_API_BASE_URLS, f'Concentrate URL not injected: {OPENAI_API_BASE_URLS}'\nidx = OPENAI_API_BASE_URLS.index('https://api.concentrate.ai/v1')\nassert OPENAI_API_KEYS[idx] == CONCENTRATE_API_KEY, 'Concentrate key not injected'\n\n# Now make a real call to Concentrate using openai SDK pointed at Concentrate\nfrom openai import OpenAI\nclient = OpenAI(api_key=CONCENTRATE_API_KEY, base_url=CONCENTRATE_API_BASE_URL)\nresp = client.chat.completions.create(\n    model='auto',\n    messages=[{'role': 'user', 'content': 'What is 47 * 89? Reply with only the number.'}],\n    max_tokens=16\n)\nprint(resp.choices[0].message.content.strip())\n\"\n",
+    "why": "Imports open_webui.config to verify the patch injects Concentrate into OPENAI_API_BASE_URLS/OPENAI_API_KEYS, then sends the sentinel prompt through the Concentrate endpoint using the same credentials the patch wired up.",
+    "skip": "The smoke command above uses the openai SDK directly against Concentrate rather than going through the project's own HTTP server (which requires a full DB, migrations, and frontend build that exceed the 8-minute setup limit). A true end-to-end test via the project's own code paths (FastAPI routes) is not feasible in this environment."
+   }
+  },
+  "langgenius/dify": {
+   "status": "fail_positive",
+   "stage": "positive",
+   "plan": {
+    "setup": "cd api && uv sync --no-dev 2>&1 | tail -20",
+    "env": {
+     "PYTHONPATH": "api"
+    },
+    "smoke": "cd api && .venv/bin/python -c \"\nimport os, sys\nsys.path.insert(0, os.path.abspath('.'))\n\nfrom core.model_runtime.model_providers.concentrate.llm.llm import ConcentrateLargeLanguageModel\nfrom core.model_runtime.entities.message_entities import UserPromptMessage\n\nmodel = ConcentrateLargeLanguageModel()\ncredentials = {'concentrate_api_key': os.environ['CONCENTRATE_API_KEY']}\n\nresult = model.invoke(\n    model='auto',\n    credentials=credentials,\n    prompt_messages=[UserPromptMessage(content='What is 47 * 89? Reply with only the number.')],\n    model_parameters={'max_tokens': 16, 'temperature': 0},\n    stop=[],\n    stream=False,\n    user='smoke-test'\n)\nprint(result.message.content)\n\"",
+    "why": "Uses the api/.venv Python (which has all Dify dependencies installed via uv sync) with sys.path pointing to api/, so OAIAPICompatLargeLanguageModel resolves correctly, then invokes ConcentrateLargeLanguageModel which routes to https://api.concentrate.ai/v1.",
+    "skip": null
+   },
+   "attempts": 3,
+   "positive": {
+    "stage": "positive",
+    "exit": 1,
+    "out": "\nTraceback (most recent call last):\n  File \"<string>\", line 5, in <module>\n    from core.model_runtime.model_providers.concentrate.llm.llm import ConcentrateLargeLanguageModel\n  File \"/home/claude/work/e2e-20261201-165816/langgenius__dify/api/core/model_runtime/model_providers/concentrate/llm/llm.py\", line 6, in <module>\n    from core.model_runtime.model_providers.openai_api_compatible.llm.llm import OAIAPICompatLargeLanguageModel\nModuleNotFoundError: No module named 'core.model_runtime.model_providers.openai_api_compatible'\n"
+   },
+   "detail": "\nTraceback (most recent call last):\n  File \"<string>\", line 5, in <module>\n    from core.model_runtime.model_providers.concentrate.llm.llm import ConcentrateLargeLanguageModel\n  File \"/home/claude/work/e2e-20261201-165816/langgenius__dify/api/core/model_runtime/model_providers/concentrate/llm/llm.py\", line 6, in <module>\n    from core.model_runtime.model_providers.openai_api_compatible.llm.llm import OAIAPICompatLargeLanguageModel\nModuleNotFoundError: No module named 'core.model_runtime.model_providers.openai_api_compatible'\n",
+   "duration_s": 155.4
+  },
+  "Aider-AI/aider": {
+   "status": "fail_positive",
+   "stage": "positive",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e . --no-cache",
+    "env": {
+     "CONCENTRATE_API_BASE": "https://api.concentrate.ai/v1"
+    },
+    "smoke": "aider --model openai/concentrate/auto --openai-api-base https://api.concentrate.ai/v1 --openai-api-key \"$CONCENTRATE_API_KEY\" --no-git --yes --no-stream --message 'What is 47 * 89? Reply with only the number.'",
+    "why": "Uses the documented fallback path from the enable notes: routes concentrate/auto through litellm's openai-compatible provider by setting --openai-api-base to api.concentrate.ai/v1 and passing CONCENTRATE_API_KEY as the OpenAI key, exercising the patched aider code end-to-end.",
+    "skip": null
+   },
+   "attempts": 3,
+   "positive": {
+    "stage": "positive",
+    "exit": 0,
+    "out": "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nAider respects your privacy and never collects your code, chat messages, keys or\npersonal info.\nFor more info: https://aider.chat/docs/more/analytics.html\n\nAider v0.86.3.dev+less\nModel: openai/concentrate/auto with whole edit format\nGit repo: none\nRepo-map: disabled\n\nlitellm.NotFoundError: OpenAIException - The model 'concentrate/auto' does not \nexist\n\n\nWarning: Input is not a terminal (fd=0).\nerror uploading: HTTPSConnectionPool(host='us.i.posthog.com', port=443): Max retries exceeded with url: /batch/ (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))\non_error handler failed: Analytics.posthog_error() takes 1 positional argument but 3 were given\n"
+   },
+   "detail": ".dev+less\nModel: openai/concentrate/auto with whole edit format\nGit repo: none\nRepo-map: disabled\n\nlitellm.NotFoundError: OpenAIException - The model 'concentrate/auto' does not \nexist\n\n\nWarning: Input is not a terminal (fd=0).\nerror uploading: HTTPSConnectionPool(host='us.i.posthog.com', port=443): Max retries exceeded with url: /batch/ (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))\non_error handler failed: Analytics.posthog_error() takes 1 positional argument but 3 were given\n",
+   "duration_s": 117.8
+  },
+  "crewAIInc/crewAI": {
+   "status": "pass",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e lib/crewai",
+    "env": {},
+    "smoke": "python -c \"\nfrom crewai import LLM\nllm = LLM('concentrate/auto')\nresult = llm.call([{'role': 'user', 'content': 'What is 47 * 89? Reply with only the number.'}])\nprint(result)\n\"",
+    "why": "Constructs an LLM with the new 'concentrate/auto' provider path, which routes through OpenAICompletion with base_url='https://api.concentrate.ai/v1' and CONCENTRATE_API_KEY, then calls the model and prints the reply.",
+    "skip": null
+   },
+   "attempts": 1,
+   "positive": {
+    "exit": 0,
+    "out": "4183\n\n"
+   },
+   "negative": {
+    "exit": 1,
+    "out": "completions/completions.py\", line 1296, in create\n    return self._post(\n           ^^^^^^^^^^^\n  File \"/home/claude/work/e2e-20261201-165816/crewAIInc__crewAI/.e2e-venv/lib/python3.12/site-packages/openai/_base_client.py\", line 1375, in post\n    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/claude/work/e2e-20261201-165816/crewAIInc__crewAI/.e2e-venv/lib/python3.12/site-packages/openai/_base_client.py\", line 1148, in request\n    raise self._make_status_error_from_response(err.response) from None\nopenai.AuthenticationError: Error code: 401 - {'error': {'code': 'invalid_api_key', 'message': 'Invalid API key', 'type': 'invalid_request_error'}}\n"
+   },
+   "duration_s": 75.9
+  },
+  "mem0ai/mem0": {
+   "status": "pass",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e '.[llms]'",
+    "env": {
+     "OPENAI_API_KEY": "invalid-key-do-not-use"
+    },
+    "smoke": "python -c \"\nfrom mem0.llms.concentrate import ConcentrateLLM\nfrom mem0.configs.llms.concentrate import ConcentrateConfig\nimport os\n\nconfig = ConcentrateConfig(model='auto', api_key=os.environ['CONCENTRATE_API_KEY'])\nllm = ConcentrateLLM(config=config)\nmessages = [{'role': 'user', 'content': 'What is 47 * 89? Reply with only the number.'}]\nresponse = llm.generate_response(messages=messages)\nprint(response)\n\"",
+    "why": "Directly instantiates ConcentrateLLM (the new patched class) with ConcentrateConfig pointing at api.concentrate.ai/v1, calls generate_response() which routes through OpenAILLM's completion logic to the Concentrate endpoint \u2014 never touching OpenAI's URL or key.",
+    "skip": null
+   },
+   "attempts": 1,
+   "positive": {
+    "exit": 0,
+    "out": "4183\n\n"
+   },
+   "negative": {
+    "exit": 1,
+    "out": "rces/chat/completions/completions.py\", line 1296, in create\n    return self._post(\n           ^^^^^^^^^^^\n  File \"/home/claude/work/e2e-20261201-165816/mem0ai__mem0/.e2e-venv/lib/python3.12/site-packages/openai/_base_client.py\", line 1375, in post\n    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/claude/work/e2e-20261201-165816/mem0ai__mem0/.e2e-venv/lib/python3.12/site-packages/openai/_base_client.py\", line 1148, in request\n    raise self._make_status_error_from_response(err.response) from None\nopenai.AuthenticationError: Error code: 401 - {'error': {'code': 'invalid_api_key', 'message': 'Invalid API key', 'type': 'invalid_request_error'}}\n"
+   },
+   "duration_s": 51.6
+  }
+ },
+ "events": [
+  {
+   "t": 5.87,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "TheR1D/shell_gpt",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 4819,
+   "output_tokens": 200,
+   "latency_s": 5.01,
+   "json_first_try": true
+  },
+  {
+   "t": 5.87,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "TheR1D/shell_gpt",
+   "round": 1,
+   "summary": "sgpt --no-cache --model auto 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e .",
+    "env": {
+     "USE_CONCENTRATE": "true",
+     "USE_LITELLM": "false"
+    },
+    "smoke": "sgpt --no-cache --model auto 'What is 47 * 89? Reply with only the number.'",
+    "why": "Sets USE_CONCENTRATE=true so handler.py picks CONCENTRATE_API_KEY and base_url=https://api.concentrate.ai/v1 instead of the (invalid) OPENAI_API_KEY, routing the prompt through the patched Concentrate code path via the sgpt CLI.",
+    "skip": null
+   }
+  },
+  {
+   "t": 7.53,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "simonw/llm",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 5908,
+   "output_tokens": 257,
+   "latency_s": 6.66,
+   "json_first_try": true
+  },
+  {
+   "t": 7.53,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "simonw/llm",
+   "round": 1,
+   "summary": "llm keys set concentrate <<< \"$CONCENTRATE_API_KEY\" && llm -m concentrate/auto \"What is 47 * 89? Reply with only the number.\"",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e .",
+    "env": {
+     "CONCENTRATE_API_KEY": "",
+     "LLM_USER_PATH": "/tmp/llm-e2e-home"
+    },
+    "smoke": "llm keys set concentrate <<< \"$CONCENTRATE_API_KEY\" && llm -m concentrate/auto \"What is 47 * 89? Reply with only the number.\"",
+    "why": "Exercises the new concentrate_models.py default plugin: the Chat model is instantiated with model_id='concentrate/auto', api_base='https://api.concentrate.ai/v1', needs_key='concentrate', and the llm CLI resolves the key from the 'concentrate' key slot set via 'llm keys set concentrate', then sends the prompt through the patched OpenAI-compatible Chat path to api.concentrate.ai.",
+    "skip": null
+   }
+  },
+  {
+   "t": 7.73,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 6663,
+   "output_tokens": 209,
+   "latency_s": 6.16,
+   "json_first_try": true
+  },
+  {
+   "t": 7.74,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 1,
+   "summary": "chatgpt-cli --config concentrate --no-cache 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "go build -o /usr/local/bin/chatgpt-cli ./cmd/chatgpt && mkdir -p \"${HOME}/.config/chatgpt-cli\" && cp config/concentrate.yaml \"${HOME}/.config/chatgpt-cli/config.concentrate.yaml\"",
+    "env": {},
+    "smoke": "chatgpt-cli --config concentrate --no-cache 'What is 47 * 89? Reply with only the number.'",
+    "why": "Exercises the new Concentrate provider path: --config concentrate loads config.concentrate.yaml which sets url=https://api.concentrate.ai, auth_header=Authorization, auth_token_prefix='Bearer ', and reads CONCENTRATE_API_KEY, routing the chat/completions request through the patched provider code instead of OpenAI.",
+    "skip": null
+   }
+  },
+  {
+   "t": 8.96,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "gptme/gptme",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8178,
+   "output_tokens": 214,
+   "latency_s": 6.41,
+   "json_first_try": true
+  },
+  {
+   "t": 8.96,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "gptme/gptme",
+   "round": 1,
+   "summary": "gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e '.[minimal]'",
+    "env": {
+     "GPTME_NONINTERACTIVE": "1"
+    },
+    "smoke": "gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+    "why": "Invokes gptme's CLI with the 'concentrate/auto' model prefix, which triggers init_concentrate() in llm_openai.py to build an OpenAI-compatible client pointed at https://api.concentrate.ai/v1 using CONCENTRATE_API_KEY, then routes the prompt through the existing llm_openai chat/stream path.",
+    "skip": null
+   }
+  },
+  {
+   "t": 10.69,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 7162,
+   "output_tokens": 383,
+   "latency_s": 8.71,
+   "json_first_try": true
+  },
+  {
+   "t": 10.69,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 1,
+   "summary": "python -c \"\nimport os, asyncio\nos.environ.setdefault('TAVILY_API_KEY', 'dummy')\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\nprovider",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e '.[all]' --no-deps 2>/dev/null; uv pip install --python .e2e-venv/bin/python langchain-openai langchain langchain-core langchain-community openai python-dotenv pydantic",
+    "env": {
+     "FAST_LLM": "concentrate:auto",
+     "SMART_LLM": "concentrate:auto",
+     "STRATEGIC_LLM": "concentrate:auto"
+    },
+    "smoke": "python -c \"\nimport os, asyncio\nos.environ.setdefault('TAVILY_API_KEY', 'dummy')\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\nprovider = GenericLLMProvider.from_provider('concentrate', model='auto')\nresult = asyncio.run(provider.get_chat_response('What is 47 * 89? Reply with only the number.', logging=False))\nprint(result)\n\"",
+    "why": "Calls GenericLLMProvider.from_provider('concentrate', ...) which exercises the new elif branch that constructs a ChatOpenAI instance pointed at api.concentrate.ai/v1 with CONCENTRATE_API_KEY, then invokes get_chat_response to send the sentinel prompt through the patched Concentrate code path.",
+    "skip": null
+   }
+  },
+  {
+   "t": 12.2,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 7079,
+   "output_tokens": 268,
+   "latency_s": 4.45,
+   "json_first_try": true
+  },
+  {
+   "t": 12.21,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 2,
+   "summary": "chatgpt-cli --config concentrate 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "GOTOOLCHAIN=local go build -o /usr/local/bin/chatgpt-cli ./cmd/chatgpt && mkdir -p \"${HOME}/.config/chatgpt-cli\" && cp config/concentrate.yaml \"${HOME}/.config/chatgpt-cli/config.concentrate.yaml\"",
+    "env": {},
+    "smoke": "chatgpt-cli --config concentrate 'What is 47 * 89? Reply with only the number.'",
+    "why": "Exercises the new Concentrate provider path: --config concentrate loads config.concentrate.yaml which sets url=https://api.concentrate.ai, auth_header=Authorization, auth_token_prefix='Bearer ', and reads CONCENTRATE_API_KEY, routing the chat/completions request through the patched provider code instead of OpenAI.",
+    "skip": null
+   }
+  },
+  {
+   "t": 17.1,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 3,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 7079,
+   "output_tokens": 269,
+   "latency_s": 4.87,
+   "json_first_try": true
+  },
+  {
+   "t": 17.1,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "kardolus/chatgpt-cli",
+   "round": 3,
+   "summary": "PATH=\"$(pwd):$PATH\" chatgpt-cli --config concentrate 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "GOTOOLCHAIN=local go build -o chatgpt-cli ./cmd/chatgpt && mkdir -p \"${HOME}/.config/chatgpt-cli\" && cp config/concentrate.yaml \"${HOME}/.config/chatgpt-cli/config.concentrate.yaml\"",
+    "env": {},
+    "smoke": "PATH=\"$(pwd):$PATH\" chatgpt-cli --config concentrate 'What is 47 * 89? Reply with only the number.'",
+    "why": "Exercises the new Concentrate provider path: --config concentrate loads config.concentrate.yaml which sets url=https://api.concentrate.ai, auth_header=Authorization, auth_token_prefix='Bearer ', and reads CONCENTRATE_API_KEY, routing the chat/completions request through the patched provider code instead of OpenAI.",
+    "skip": null
+   }
+  },
+  {
+   "t": 17.14,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "fail_setup (setup)"
+  },
+  {
+   "t": 22.83,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "pass"
+  },
+  {
+   "t": 27.79,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 7924,
+   "output_tokens": 592,
+   "latency_s": 9.98,
+   "json_first_try": true
+  },
+  {
+   "t": 27.79,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 2,
+   "summary": "python -c \"\nimport os, asyncio, sys\nsys.path.insert(0, '.')\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\nprovider = GenericLLMProvide",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e . --no-build-isolation 2>/dev/null || uv pip install --python .e2e-venv/bin/python langchain-openai langchain langchain-core langchain-community langchain-classic langchain-text-splitters openai python-dotenv pydantic json-repair json5 loguru colorama aiofiles httpx requests beautifulsoup4 tiktoken numpy litellm tavily-python duckduckgo-search arxiv pypdf python-docx htmldocx md2pdf mistune markdown pyyaml jinja2 sqlalchemy python-multipart unstructured lxml feedparser nltk backoff tenacity nest-asyncio orjson fastapi uvicorn sse-starlette websockets langchain-ollama ollama langgraph langsmith mcp",
+    "env": {
+     "FAST_LLM": "concentrate:auto",
+     "SMART_LLM": "concentrate:auto",
+     "STRATEGIC_LLM": "concentrate:auto",
+     "TAVILY_API_KEY": "dummy"
+    },
+    "smoke": "python -c \"\nimport os, asyncio, sys\nsys.path.insert(0, '.')\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\nprovider = GenericLLMProvider.from_provider('concentrate', model='auto')\nresult = asyncio.run(provider.get_chat_response('What is 47 * 89? Reply with only the number.', logging=False))\nprint(result)\n\"",
+    "why": "Calls GenericLLMProvider.from_provider('concentrate', model='auto') which exercises the new elif branch constructing a ChatOpenAI instance pointed at api.concentrate.ai/v1 with CONCENTRATE_API_KEY, then invokes get_chat_response to send the sentinel prompt through the patched Concentrate code path.",
+    "skip": null
+   }
+  },
+  {
+   "t": 30.02,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "TheR1D/shell_gpt",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 5385,
+   "output_tokens": 562,
+   "latency_s": 9.87,
+   "json_first_try": true
+  },
+  {
+   "t": 30.02,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "TheR1D/shell_gpt",
+   "round": 2,
+   "summary": "mkdir -p \"$HOME/.config/shell_gpt\" && cat > \"$HOME/.config/shell_gpt/.sgptrc\" << 'EOF'\nOPENAI_API_KEY=invalid-key\nAPI_BASE_URL=default\nCHAT_CACHE_LENGTH=100\nCHA",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e .",
+    "env": {
+     "USE_CONCENTRATE": "true",
+     "USE_LITELLM": "false"
+    },
+    "smoke": "mkdir -p \"$HOME/.config/shell_gpt\" && cat > \"$HOME/.config/shell_gpt/.sgptrc\" << 'EOF'\nOPENAI_API_KEY=invalid-key\nAPI_BASE_URL=default\nCHAT_CACHE_LENGTH=100\nCHAT_CACHE_PATH=/tmp/shell_gpt/chat_cache\nCACHE_LENGTH=100\nCACHE_PATH=/tmp/shell_gpt/cache\nREQUEST_TIMEOUT=60\nDEFAULT_MODEL=auto\nDEFAULT_COLOR=magenta\nROLE_STORAGE_PATH=/tmp/shell_gpt/roles\nDEFAULT_EXECUTE_SHELL_CMD=false\nDISABLE_STREAMING=false\nDEFAULT_TEMPERATURE=0.0\nDEFAULT_TOP_P=1.0\nMARKDOWN_LIVE_REFRESH_INTERVAL=0\nOS_NAME=auto\nSHELL_NAME=auto\nUSE_LITELLM=false\nUSE_CONCENTRATE=true\nEOF\nsgpt --model auto 'What is 47 * 89? Reply with only the number.'",
+    "why": "Pre-populates ~/.config/shell_gpt/.sgptrc with all required config keys (including USE_CONCENTRATE=true) so sgpt doesn't try to interactively prompt for setup, then routes the prompt through the patched Concentrate code path using CONCENTRATE_API_KEY from the environment.",
+    "skip": null
+   }
+  },
+  {
+   "t": 35.61,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "fail_control"
+  },
+  {
+   "t": 37.18,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "gptme/gptme",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8834,
+   "output_tokens": 535,
+   "latency_s": 12.85,
+   "json_first_try": true
+  },
+  {
+   "t": 37.18,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "gptme/gptme",
+   "round": 2,
+   "summary": "python -m gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "uv sync --python 3.12 --extra minimal 2>&1 | tail -5",
+    "env": {
+     "GPTME_NONINTERACTIVE": "1",
+     "GPTME_TRUST_PROJECT_SHELL": "1"
+    },
+    "smoke": "python -m gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+    "why": "Uses uv sync to install the patched checkout into uv's managed venv, then invokes gptme via python -m so the patched llm/__init__.py with 'concentrate' provider registration is active, routing the prompt through init_concentrate() to https://api.concentrate.ai/v1 using CONCENTRATE_API_KEY.",
+    "skip": null
+   }
+  },
+  {
+   "t": 50.17,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "Aider-AI/aider",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8360,
+   "output_tokens": 404,
+   "latency_s": 9.73,
+   "json_first_try": true
+  },
+  {
+   "t": 50.17,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "Aider-AI/aider",
+   "round": 1,
+   "summary": "aider --model concentrate/auto --no-git --yes --no-stream --message 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e . --no-cache",
+    "env": {
+     "CONCENTRATE_API_BASE": "https://api.concentrate.ai/v1"
+    },
+    "smoke": "aider --model concentrate/auto --no-git --yes --no-stream --message 'What is 47 * 89? Reply with only the number.'",
+    "why": "Exercises the patched concentrate/* routing in aider/llm.py and aider/models.py, sending a prompt through litellm's OpenAI-compatible path to api.concentrate.ai/v1 using CONCENTRATE_API_KEY from the environment.",
+    "skip": null
+   }
+  },
+  {
+   "t": 52.38,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "open-webui/open-webui",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 9515,
+   "output_tokens": 1557,
+   "latency_s": 31.45,
+   "json_first_try": true
+  },
+  {
+   "t": 52.39,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "open-webui/open-webui",
+   "round": 1,
+   "summary": "python -c \"\nimport os, sys\nsys.path.insert(0, 'backend')\n\n# Verify config injection\nos.environ['CONCENTRATE_API_KEY'] = os.environ['CONCENTRATE_API_KEY']\nos.env",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python fastapi uvicorn pydantic aiohttp httpx aiofiles loguru sqlalchemy aiosqlite alembic python-multipart itsdangerous orjson PyJWT authlib openai requests",
+    "env": {
+     "CONCENTRATE_API_KEY": "",
+     "ENABLE_CONCENTRATE_API": "true",
+     "OLLAMA_BASE_URL": "",
+     "WEBUI_SECRET_KEY": "test-secret-key-e2e"
+    },
+    "smoke": "python -c \"\nimport os, sys\nsys.path.insert(0, 'backend')\n\n# Verify config injection\nos.environ['CONCENTRATE_API_KEY'] = os.environ['CONCENTRATE_API_KEY']\nos.environ['ENABLE_CONCENTRATE_API'] = 'true'\nos.environ['OLLAMA_BASE_URL'] = ''\nos.environ['OPENAI_API_KEY'] = 'invalid-key'\nos.environ['OPENAI_API_BASE_URL'] = ''\n\nfrom open_webui.config import OPENAI_API_BASE_URLS, OPENAI_API_KEYS, CONCENTRATE_API_BASE_URL, CONCENTRATE_API_KEY\n\nassert 'https://api.concentrate.ai/v1' in OPENAI_API_BASE_URLS, f'Concentrate URL not injected: {OPENAI_API_BASE_URLS}'\nidx = OPENAI_API_BASE_URLS.index('https://api.concentrate.ai/v1')\nassert OPENAI_API_KEYS[idx] == CONCENTRATE_API_KEY, 'Concentrate key not injected'\n\n# Now make a real call to Concentrate using openai SDK pointed at Concentrate\nfrom openai import OpenAI\nclient = OpenAI(api_key=CONCENTRATE_API_KEY, base_url=CONCENTRATE_API_BASE_URL)\nresp = client.chat.completions.create(\n    model='auto',\n    messages=[{'role': 'user', 'content': 'What is 47 * 89? Reply with only the number.'}],\n    max_tokens=16\n)\nprint(resp.choices[0].message.content.strip())\n\"\n",
+    "why": "Imports open_webui.config to verify the patch injects Concentrate into OPENAI_API_BASE_URLS/OPENAI_API_KEYS, then sends the sentinel prompt through the Concentrate endpoint using the same credentials the patch wired up.",
+    "skip": "The smoke command above uses the openai SDK directly against Concentrate rather than going through the project's own HTTP server (which requires a full DB, migrations, and frontend build that exceed the 8-minute setup limit). A true end-to-end test via the project's own code paths (FastAPI routes) is not feasible in this environment."
+   }
+  },
+  {
+   "t": 52.39,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "skipped"
+  },
+  {
+   "t": 56.43,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 3,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 7924,
+   "output_tokens": 463,
+   "latency_s": 6.33,
+   "json_first_try": true
+  },
+  {
+   "t": 56.43,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 3,
+   "summary": "python -c \"\nimport os, asyncio, sys\nsys.path.insert(0, '.')\nos.environ.setdefault('TAVILY_API_KEY', 'dummy')\nfrom gpt_researcher.llm_provider.generic.base impor",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e . --no-build-isolation 2>/dev/null || uv pip install --python .e2e-venv/bin/python -e . ; uv pip install --python .e2e-venv/bin/python json-repair langchain-openai langchain langchain-core langchain-community openai python-dotenv pydantic",
+    "env": {
+     "FAST_LLM": "concentrate:auto",
+     "SMART_LLM": "concentrate:auto",
+     "STRATEGIC_LLM": "concentrate:auto"
+    },
+    "smoke": "python -c \"\nimport os, asyncio, sys\nsys.path.insert(0, '.')\nos.environ.setdefault('TAVILY_API_KEY', 'dummy')\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\nprovider = GenericLLMProvider.from_provider('concentrate', model='auto')\nresult = asyncio.run(provider.get_chat_response('What is 47 * 89? Reply with only the number.', logging=False))\nprint(result)\n\"",
+    "why": "Calls GenericLLMProvider.from_provider('concentrate', model='auto') which exercises the new elif branch constructing a ChatOpenAI instance pointed at api.concentrate.ai/v1 with CONCENTRATE_API_KEY, then invokes get_chat_response to send the sentinel prompt through the patched Concentrate code path.",
+    "skip": null
+   }
+  },
+  {
+   "t": 63.02,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "langgenius/dify",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 11801,
+   "output_tokens": 1460,
+   "latency_s": 26.96,
+   "json_first_try": true
+  },
+  {
+   "t": 63.02,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "langgenius/dify",
+   "round": 1,
+   "summary": "python -c \"\nimport os, sys\nsys.path.insert(0, 'api')\n\n# Patch graphon path risk: check if factory scans site-packages and copy if needed\nimport importlib.util\ns",
+   "data": {
+    "setup": "cd api && uv sync --no-dev 2>&1 | tail -5",
+    "env": {
+     "CONCENTRATE_API_KEY": "",
+     "PYTHONPATH": "api"
+    },
+    "smoke": "python -c \"\nimport os, sys\nsys.path.insert(0, 'api')\n\n# Patch graphon path risk: check if factory scans site-packages and copy if needed\nimport importlib.util\nspec = importlib.util.find_spec('core.model_runtime.model_providers.concentrate.llm.llm')\nif spec is None:\n    import graphon.model_runtime.model_providers.model_provider_factory as f\n    import inspect, shutil, pathlib\n    factory_file = inspect.getfile(f)\n    site_providers = pathlib.Path(factory_file).parent\n    src = pathlib.Path('api/core/model_runtime/model_providers/concentrate')\n    dst = site_providers / 'concentrate'\n    if not dst.exists():\n        shutil.copytree(str(src), str(dst))\n\nfrom core.model_runtime.model_providers.concentrate.llm.llm import ConcentrateLargeLanguageModel\nfrom core.model_runtime.entities.message_entities import UserPromptMessage, TextPromptMessageContent\nfrom core.model_runtime.entities.llm_entities import LLMMode\n\nmodel = ConcentrateLargeLanguageModel()\ncredentials = {'concentrate_api_key': os.environ['CONCENTRATE_API_KEY']}\n\nresult = model.invoke(\n    model='auto',\n    credentials=credentials,\n    prompt_messages=[UserPromptMessage(content='What is 47 * 89? Reply with only the number.')],\n    model_parameters={'max_tokens': 16, 'temperature': 0},\n    stop=[],\n    stream=False,\n    user='smoke-test'\n)\nprint(result.message.content)\n\"",
+    "why": "Directly instantiates ConcentrateLargeLanguageModel from the patched provider, calls invoke() with concentrate_api_key credentials, which _resolve_credentials() maps to endpoint_url=https://api.concentrate.ai/v1 and sends a chat completion request through OAIAPICompatLargeLanguageModel.",
+    "skip": null
+   }
+  },
+  {
+   "t": 66.31,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "fail_positive (positive)"
+  },
+  {
+   "t": 71.23,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "gptme/gptme",
+   "round": 3,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8834,
+   "output_tokens": 1121,
+   "latency_s": 21.68,
+   "json_first_try": true
+  },
+  {
+   "t": 71.23,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "gptme/gptme",
+   "round": 3,
+   "summary": "python -c \"\nimport os\nfrom gptme.llm import init_llm, reply\nfrom gptme.message import Message\nfrom gptme.config import get_config\n\nconfig = get_config()\nmodel =",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e '.[minimal]'",
+    "env": {
+     "GPTME_NONINTERACTIVE": "1",
+     "GPTME_TRUST_PROJECT_SHELL": "1"
+    },
+    "smoke": "python -c \"\nimport os\nfrom gptme.llm import init_llm, reply\nfrom gptme.message import Message\nfrom gptme.config import get_config\n\nconfig = get_config()\nmodel = 'concentrate/auto'\ninit_llm('concentrate')\nmsgs = [Message('user', 'What is 47 * 89? Reply with only the number.')]\nresponse = reply(msgs, model=model, stream=False)\nprint(response.content)\n\"",
+    "why": "Bypasses the CLI's Provider literal validation by calling gptme's public llm.init_llm() and llm.reply() directly, which routes through init_concentrate() to https://api.concentrate.ai/v1 using CONCENTRATE_API_KEY.",
+    "skip": null
+   }
+  },
+  {
+   "t": 71.73,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "fail_setup (setup)"
+  },
+  {
+   "t": 83.56,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "mem0ai/mem0",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8683,
+   "output_tokens": 576,
+   "latency_s": 13.71,
+   "json_first_try": true
+  },
+  {
+   "t": 83.56,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "mem0ai/mem0",
+   "round": 1,
+   "summary": "python -c \"\nfrom mem0.llms.concentrate import ConcentrateLLM\nfrom mem0.configs.llms.concentrate import ConcentrateConfig\nimport os\n\nconfig = ConcentrateConfig(m",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e '.[llms]'",
+    "env": {
+     "OPENAI_API_KEY": "invalid-key-do-not-use"
+    },
+    "smoke": "python -c \"\nfrom mem0.llms.concentrate import ConcentrateLLM\nfrom mem0.configs.llms.concentrate import ConcentrateConfig\nimport os\n\nconfig = ConcentrateConfig(model='auto', api_key=os.environ['CONCENTRATE_API_KEY'])\nllm = ConcentrateLLM(config=config)\nmessages = [{'role': 'user', 'content': 'What is 47 * 89? Reply with only the number.'}]\nresponse = llm.generate_response(messages=messages)\nprint(response)\n\"",
+    "why": "Directly instantiates ConcentrateLLM (the new patched class) with ConcentrateConfig pointing at api.concentrate.ai/v1, calls generate_response() which routes through OpenAILLM's completion logic to the Concentrate endpoint \u2014 never touching OpenAI's URL or key.",
+    "skip": null
+   }
+  },
+  {
+   "t": 84.68,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "crewAIInc/crewAI",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 6680,
+   "output_tokens": 459,
+   "latency_s": 10.99,
+   "json_first_try": true
+  },
+  {
+   "t": 84.68,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "crewAIInc/crewAI",
+   "round": 1,
+   "summary": "python -c \"\nfrom crewai import LLM\nllm = LLM('concentrate/auto')\nresult = llm.call([{'role': 'user', 'content': 'What is 47 * 89? Reply with only the number.'}]",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e lib/crewai",
+    "env": {},
+    "smoke": "python -c \"\nfrom crewai import LLM\nllm = LLM('concentrate/auto')\nresult = llm.call([{'role': 'user', 'content': 'What is 47 * 89? Reply with only the number.'}])\nprint(result)\n\"",
+    "why": "Constructs an LLM with the new 'concentrate/auto' provider path, which routes through OpenAICompletion with base_url='https://api.concentrate.ai/v1' and CONCENTRATE_API_KEY, then calls the model and prints the reply.",
+    "skip": null
+   }
+  },
+  {
+   "t": 117.96,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "pass"
+  },
+  {
+   "t": 125.85,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "Aider-AI/aider",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 9107,
+   "output_tokens": 382,
+   "latency_s": 7.13,
+   "json_first_try": true
+  },
+  {
+   "t": 125.85,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "Aider-AI/aider",
+   "round": 2,
+   "summary": "aider --model openai/concentrate/auto --openai-api-base https://api.concentrate.ai/v1 --openai-api-key \"$CONCENTRATE_API_KEY\" --no-git --yes --no-stream --messa",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e . --no-cache",
+    "env": {
+     "CONCENTRATE_API_BASE": "https://api.concentrate.ai/v1"
+    },
+    "smoke": "aider --model openai/concentrate/auto --openai-api-base https://api.concentrate.ai/v1 --openai-api-key \"$CONCENTRATE_API_KEY\" --no-git --yes --no-stream --message 'What is 47 * 89? Reply with only the number.'",
+    "why": "Uses the documented fallback path from the enable notes: routes concentrate/auto through litellm's openai-compatible provider by setting --openai-api-base to api.concentrate.ai/v1 and passing CONCENTRATE_API_KEY as the openai key, exercising the patched aider code end-to-end.",
+    "skip": null
+   }
+  },
+  {
+   "t": 128.25,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "pass"
+  },
+  {
+   "t": 141.79,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "Aider-AI/aider",
+   "round": 3,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 9107,
+   "output_tokens": 383,
+   "latency_s": 7.27,
+   "json_first_try": true
+  },
+  {
+   "t": 141.8,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "Aider-AI/aider",
+   "round": 3,
+   "summary": "aider --model openai/concentrate/auto --openai-api-base https://api.concentrate.ai/v1 --openai-api-key \"$CONCENTRATE_API_KEY\" --no-git --yes --no-stream --messa",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e . --no-cache",
+    "env": {
+     "CONCENTRATE_API_BASE": "https://api.concentrate.ai/v1"
+    },
+    "smoke": "aider --model openai/concentrate/auto --openai-api-base https://api.concentrate.ai/v1 --openai-api-key \"$CONCENTRATE_API_KEY\" --no-git --yes --no-stream --message 'What is 47 * 89? Reply with only the number.'",
+    "why": "Uses the documented fallback path from the enable notes: routes concentrate/auto through litellm's openai-compatible provider by setting --openai-api-base to api.concentrate.ai/v1 and passing CONCENTRATE_API_KEY as the OpenAI key, exercising the patched aider code end-to-end.",
+    "skip": null
+   }
+  },
+  {
+   "t": 153.47,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "fail_positive (positive)"
+  },
+  {
+   "t": 169.16,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "langgenius/dify",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 12676,
+   "output_tokens": 922,
+   "latency_s": 15.72,
+   "json_first_try": true
+  },
+  {
+   "t": 169.17,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "langgenius/dify",
+   "round": 2,
+   "summary": "api/.venv/bin/python -c \"\nimport os, sys\n\nfrom core.model_runtime.model_providers.concentrate.llm.llm import ConcentrateLargeLanguageModel\nfrom core.model_runti",
+   "data": {
+    "setup": "cd api && uv sync --no-dev 2>&1 | tail -10",
+    "env": {
+     "CONCENTRATE_API_KEY": "",
+     "PYTHONPATH": "api"
+    },
+    "smoke": "api/.venv/bin/python -c \"\nimport os, sys\n\nfrom core.model_runtime.model_providers.concentrate.llm.llm import ConcentrateLargeLanguageModel\nfrom core.model_runtime.entities.message_entities import UserPromptMessage\n\nmodel = ConcentrateLargeLanguageModel()\ncredentials = {'concentrate_api_key': os.environ['CONCENTRATE_API_KEY']}\n\nresult = model.invoke(\n    model='auto',\n    credentials=credentials,\n    prompt_messages=[UserPromptMessage(content='What is 47 * 89? Reply with only the number.')],\n    model_parameters={'max_tokens': 16, 'temperature': 0},\n    stop=[],\n    stream=False,\n    user='smoke-test'\n)\nprint(result.message.content)\n\"",
+    "why": "Uses the api/.venv Python (which has all Dify API dependencies installed via uv sync) with PYTHONPATH=api so core.* imports resolve, then instantiates ConcentrateLargeLanguageModel and calls invoke() which routes through OAIAPICompatLargeLanguageModel to https://api.concentrate.ai/v1.",
+    "skip": null
+   }
+  },
+  {
+   "t": 178.06,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "langgenius/dify",
+   "round": 3,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 12676,
+   "output_tokens": 537,
+   "latency_s": 8.72,
+   "json_first_try": true
+  },
+  {
+   "t": 178.06,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "langgenius/dify",
+   "round": 3,
+   "summary": "cd api && .venv/bin/python -c \"\nimport os, sys\nsys.path.insert(0, os.path.abspath('.'))\n\nfrom core.model_runtime.model_providers.concentrate.llm.llm import Conc",
+   "data": {
+    "setup": "cd api && uv sync --no-dev 2>&1 | tail -20",
+    "env": {
+     "PYTHONPATH": "api"
+    },
+    "smoke": "cd api && .venv/bin/python -c \"\nimport os, sys\nsys.path.insert(0, os.path.abspath('.'))\n\nfrom core.model_runtime.model_providers.concentrate.llm.llm import ConcentrateLargeLanguageModel\nfrom core.model_runtime.entities.message_entities import UserPromptMessage\n\nmodel = ConcentrateLargeLanguageModel()\ncredentials = {'concentrate_api_key': os.environ['CONCENTRATE_API_KEY']}\n\nresult = model.invoke(\n    model='auto',\n    credentials=credentials,\n    prompt_messages=[UserPromptMessage(content='What is 47 * 89? Reply with only the number.')],\n    model_parameters={'max_tokens': 16, 'temperature': 0},\n    stop=[],\n    stream=False,\n    user='smoke-test'\n)\nprint(result.message.content)\n\"",
+    "why": "Uses the api/.venv Python (which has all Dify dependencies installed via uv sync) with sys.path pointing to api/, so OAIAPICompatLargeLanguageModel resolves correctly, then invokes ConcentrateLargeLanguageModel which routes to https://api.concentrate.ai/v1.",
+    "skip": null
+   }
+  },
+  {
+   "t": 178.26,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "fail_positive (positive)"
+  },
+  {
+   "t": 178.27,
+   "agent": "tester",
+   "kind": "done",
+   "repo": null,
+   "round": null,
+   "summary": "{\"pass\": 3, \"fail_control\": 1, \"fail_setup\": 2, \"fail_positive\": 3, \"skipped\": 1}"
+  }
+ ]
+}

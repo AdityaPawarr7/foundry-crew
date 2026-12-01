@@ -2,7 +2,48 @@
  server/main.py      | 43 +++++++++++++++++++++++++++++++++++++------
  2 files changed, 65 insertions(+), 6 deletions(-)
 
-DEL=auto (or any model id
+diff --git a/server/.env.example b/server/.env.example
+index 3e44034..1d7cbdc 100644
+--- a/server/.env.example
++++ b/server/.env.example
+@@ -4,6 +4,32 @@ OPENAI_API_KEY=
+ # ANTHROPIC_API_KEY=
+ # GOOGLE_API_KEY=
+ 
++# Concentrate — OpenAI-compatible multi-model router (https://concentrate.ai)
++# Set CONCENTRATE_API_KEY to your key. When CONCENTRATE_API_KEY is set and
++# OPENAI_API_KEY is *unset*, the server automatically routes LLM calls through
++# https://api.concentrate.ai/v1 using the OpenAI-compatible interface.
++# If both keys are set, OPENAI_API_KEY takes precedence.
++#
++# Supported model ids for MEM0_DEFAULT_LLM_MODEL when using Concentrate:
++#   auto (recommended — Concentrate picks the best model automatically)
++#   claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5
++#   claude-haiku-5-5, claude-haiku-4-5
++#   gpt-5.4-pro, gpt-5.4, gpt-5.4-mini, gpt-5.4-nano
++#   gpt-4.1, gpt-4.1-mini
++#   gemini-2.5-pro, gemini-2.5-flash, gemini-2.5-flash-lite
++#   Full list: GET https://api.concentrate.ai/v1/models
++#
++# NOTE: Concentrate does not provide an embeddings endpoint, so the embedder
++# provider must remain 'openai' (requires OPENAI_API_KEY) or be switched to
++# 'gemini' via POST /configure.
++#
++# To use Concentrate via POST /configure directly, send:
++#   {"llm": {"provider": "openai", "config": {
++#       "api_key": "<concentrate-key>",
++#       "openai_base_url": "https://api.concentrate.ai/v1",
++#       "model": "auto"}}}
++# CONCENTRATE_API_KEY=
++
+ # Postgres — POSTGRES_PASSWORD is required; docker-compose will not start without it.
+ POSTGRES_HOST=postgres
+ POSTGRES_PORT=5432
+@@ -21,6 +47,8 @@ APP_DB_NAME=mem0_app
+ 
+ # Default LLM and embedder models. Provider must be in BUNDLED_*_PROVIDERS
+ # (see server/main.py). Override to pin a specific model without editing code.
++# When using Concentrate, set MEM0_DEFAULT_LLM_MODEL=auto (or any model id
 +# listed above). When using OpenAI, keep the default below.
  MEM0_DEFAULT_LLM_MODEL=gpt-5-mini
  MEM0_DEFAULT_EMBEDDER_MODEL=text-embedding-3-small

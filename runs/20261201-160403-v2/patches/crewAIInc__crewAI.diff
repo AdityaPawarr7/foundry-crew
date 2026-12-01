@@ -3,7 +3,48 @@
  .../llms/providers/concentrate/completion.py       | 80 ++++++++++++++++++++++
  3 files changed, 100 insertions(+)
 
-    """Return the native provider class for *provider*, or None for LiteLLM."""
+diff --git a/lib/crewai/src/crewai/llm.py b/lib/crewai/src/crewai/llm.py
+index a5d8a03..9f275ee 100644
+--- a/lib/crewai/src/crewai/llm.py
++++ b/lib/crewai/src/crewai/llm.py
+@@ -55,6 +55,7 @@ from crewai.llms.constants import (
+     GEMINI_MODELS,
+     OPENAI_MODELS,
+ )
++from crewai.llms.providers.concentrate.completion import ConcentrateCompletion
+ from crewai.llms.context_window import (
+     AZURE_OPENAI_CONTEXT_WINDOWS,
+     CONTEXT_WINDOW_USAGE_RATIO,
+@@ -217,6 +218,7 @@ SUPPORTED_NATIVE_PROVIDERS: Final[list[str]] = [
+     "dashscope",
+     "snowflake",
+     "deepinfra",
++    "concentrate",
+ ]
+ 
+ 
+@@ -242,6 +244,7 @@ PROVIDER_ALIASES: Final[dict[str, str]] = {
+     "dashscope": "dashscope",
+     "snowflake": "snowflake",
+     "deepinfra": "deepinfra",
++    "concentrate": "concentrate",
+ }
+ 
+ 
+@@ -473,8 +476,25 @@ class LLM(BaseLLM):
+         if provider == "snowflake":
+             return True
+ 
++        if provider == "concentrate":
++            # Concentrate accepts any model id from its catalogue (GET /v1/models)
++            # as well as the special "auto" routing token.
++            return True
++
+         return False
+ 
++    @classmethod
++    def _get_native_provider(cls, provider: str) -> type[BaseLLM] | None:  # type: ignore[override]
++        """Return the native provider class for *provider*, or None for LiteLLM."""
 +        # Import here to avoid circular imports at module load time.
 +        from crewai.llms.providers.openai.completion import OpenAICompletion  # noqa: F401 (already imported elsewhere)
 +

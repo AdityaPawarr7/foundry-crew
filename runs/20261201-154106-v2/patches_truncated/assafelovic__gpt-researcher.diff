@@ -1,0 +1,30 @@
+ gpt_researcher/llm_provider/generic/base.py | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/gpt_researcher/llm_provider/generic/base.py b/gpt_researcher/llm_provider/generic/base.py
+index 179c7c5..ee6086c 100644
+--- a/gpt_researcher/llm_provider/generic/base.py
++++ b/gpt_researcher/llm_provider/generic/base.py
+@@ -45,6 +45,7 @@ _SUPPORTED_PROVIDERS = {
+     "minimax_anthropic",
+     "atlascloud",
+     "nebius",
++    "concentrate",
+ }
+ 
+ NO_SUPPORT_TEMPERATURE_MODELS = [
+@@ -422,6 +423,14 @@ class GenericLLMProvider:
+                      openai_api_key=os.environ["NEBIUS_API_KEY"],
+                      **kwargs
+                 )
++        elif provider == "concentrate":
++            _check_pkg("langchain_openai")
++            from langchain_openai import ChatOpenAI
++
++            llm = ChatOpenAI(openai_api_base='https://api.concentrate.ai/v1',
++                     openai_api_key=os.environ["CONCENTRATE_API_KEY"],
++                     **kwargs
++                )
+         elif provider == 'netmind':
+             _check_pkg("langchain_netmind")
+             from langchain_netmind import ChatNetmind

@@ -483,7 +483,8 @@
    "crewAIInc/crewAI",
    "mem0ai/mem0"
   ],
-  "elapsed_s": 455.9
+  "elapsed_s": 455.9,
+  "rejudged": "2026-12-01 16:47:00"
  },
  "repos": {
   "continuedev/continue": {
@@ -572,18 +573,18 @@
     }
    ],
    "review_score": 9,
-   "judge_score": 7.7,
+   "judge_score": 6.8,
    "judge": {
     "breakdown": {
      "correctness": 8,
      "minimality": 8,
-     "idiomatic": 7,
+     "idiomatic": 6,
      "usability": 7,
-     "safety": 9,
-     "first_class": 7
+     "safety": 8,
+     "first_class": 4
     },
-    "score": 7.7,
-    "comment": "This should work for routing OpenAI-compatible calls to Concentrate with the correct base URL and API key path, but it is only partially first-class because it adds a boolean switch rather than a full provider selection/model integration in the app\u2019s provider surface. The change is small and safe, though docs/usability are limited to .env.example and the model list/default handling is not deeply integrated."
+    "score": 6.8,
+    "comment": "This likely works for the main OpenAI SDK path: it switches to the correct Concentrate base URL and uses a separate API key, but it is only a boolean override and not a true named provider integrated across provider selection surfaces. The change is fairly small and safe, though docs/config are limited to a new .env.example and it may not cover LiteLLM or broader project UX consistently."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY",
@@ -614,7 +615,22 @@
     "D": "pass: The patch follows the existing pattern (module-level additional_kwargs dict consumed by the OpenAI client). Changes are minimal and confined to the three relevant files. No unrelated modifications.",
     "E": "pass: .env.example clearly documents USE_CONCENTRATE=true, CONCENTRATE_API_KEY, and lists supported model IDs. The error message in handler.py also points users to the config location."
    },
-   "duration_s": 43.7
+   "duration_s": 43.7,
+   "judge_score_truncated": 7.7,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 7,
+     "safety": 9,
+     "first_class": 7
+    },
+    "score": 7.7,
+    "comment": "This should work for routing OpenAI-compatible calls to Concentrate with the correct base URL and API key path, but it is only partially first-class because it adds a boolean switch rather than a full provider selection/model integration in the app\u2019s provider surface. The change is small and safe, though docs/usability are limited to .env.example and the model list/default handling is not deeply integrated."
+   },
+   "diff_chars": 2899,
+   "diff_was_truncated": false
   },
   "simonw/llm": {
    "status": "approved",
@@ -688,7 +704,7 @@
      "first_class": 9
     },
     "score": 8.3,
-    "comment": "This is a clean first-class plugin that should route requests to Concentrate via the OpenAI-compatible code path with the correct base URL and a dedicated Bearer-key credential slot. The main weakness is usability/discoverability: it adds no docs/CLI help and the hardcoded model list may drift from the provider over time."
+    "comment": "This looks wired correctly as a first-class provider using the OpenAI-compatible Chat classes with the Concentrate base URL and a dedicated Bearer-key slot via CONCENTRATE_API_KEY/keys set concentrate. The main weakness is lack of docs/tests and some uncertainty around whether the listed model IDs are all real/current, but the integration pattern itself matches the project well."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -713,7 +729,22 @@
     "D": "pass: Follows the same pattern as openai_models.py (Chat/AsyncChat subclassing, hookimpl, register). The plugin is minimal and focused. The model_id prefix 'concentrate/' namespaces models cleanly. One minor style note: the aliases tuple for 'auto' is handled in the ternary but could be simplified, though it's not wrong.",
     "E": "pass: The module docstring documents the env var (CONCENTRATE_API_KEY) and API URL. Models are discoverable via `llm models list`. The alias pattern (e.g. 'concentrate-auto') gives users a short handle."
    },
-   "duration_s": 49.3
+   "duration_s": 49.3,
+   "judge_score_truncated": 8.3,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 7,
+     "safety": 9,
+     "first_class": 9
+    },
+    "score": 8.3,
+    "comment": "This is a clean first-class plugin that should route requests to Concentrate via the OpenAI-compatible code path with the correct base URL and a dedicated Bearer-key credential slot. The main weakness is usability/discoverability: it adds no docs/CLI help and the hardcoded model list may drift from the provider over time."
+   },
+   "diff_chars": 2324,
+   "diff_was_truncated": false
   },
   "gptme/gptme": {
    "status": "approved",
@@ -786,7 +817,7 @@
     }
    ],
    "review_score": 8,
-   "judge_score": 7.7,
+   "judge_score": 7.5,
    "judge": {
     "breakdown": {
      "correctness": 8,
@@ -794,10 +825,10 @@
      "idiomatic": 7,
      "usability": 6,
      "safety": 9,
-     "first_class": 8
+     "first_class": 7
     },
-    "score": 7.7,
-    "comment": "This looks functionally correct: it adds a named provider, uses the right Concentrate base URL, and relies on the OpenAI client so Bearer auth should work with CONCENTRATE_API_KEY. The main gaps are usability/documentation and model-list integration, since the diff only adds a default model and key mapping without showing provider help/docs or explicit selectable model metadata."
+    "score": 7.5,
+    "comment": "This likely works: it adds a dedicated Concentrate provider with its own API key env var and correct OpenAI-compatible base URL, but the patch shown does not prove the provider/model prefix is fully registered everywhere users discover/select providers. It is reasonably small and safe, though somewhat special-cased instead of reusing the existing OpenAI-compatible provider path and lacks visible docs/CLI/provider-list updates."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -833,7 +864,22 @@
     "D": "pass with minor note: key-resolution logic duplicates _get_provider_api_key from llm_openai.py rather than reusing it; two separate imports from llm_openai in the same branch could be merged; functionally correct but slightly non-idiomatic",
     "E": "pass: PROVIDER_DEFAULT_MODELS and PROVIDER_API_KEYS document the provider; error message names CONCENTRATE_API_KEY explicitly"
    },
-   "duration_s": 108.0
+   "duration_s": 108.0,
+   "judge_score_truncated": 7.7,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 6,
+     "safety": 9,
+     "first_class": 8
+    },
+    "score": 7.7,
+    "comment": "This looks functionally correct: it adds a named provider, uses the right Concentrate base URL, and relies on the OpenAI client so Bearer auth should work with CONCENTRATE_API_KEY. The main gaps are usability/documentation and model-list integration, since the diff only adds a default model and key mapping without showing provider help/docs or explicit selectable model metadata."
+   },
+   "diff_chars": 2631,
+   "diff_was_truncated": false
   },
   "assafelovic/gpt-researcher": {
    "status": "approved",
@@ -895,18 +941,18 @@
     }
    ],
    "review_score": 8,
-   "judge_score": 9.0,
+   "judge_score": 8.2,
    "judge": {
     "breakdown": {
-     "correctness": 9,
+     "correctness": 8,
      "minimality": 10,
-     "idiomatic": 9,
-     "usability": 7,
-     "safety": 10,
-     "first_class": 9
+     "idiomatic": 8,
+     "usability": 6,
+     "safety": 9,
+     "first_class": 8
     },
-    "score": 9.0,
-    "comment": "This is a clean first-class provider addition wired into the main registry and uses the correct Concentrate base URL with key passed through ChatOpenAI\u2019s OpenAI-compatible auth path. Usability is decent via `concentrate:model` plus `CONCENTRATE_API_KEY`, but there\u2019s no accompanying docs/config surface in the patch itself and no model validation/listing."
+    "score": 8.2,
+    "comment": "This adds Concentrate as a real named provider and routes through the existing generic provider path with the correct base URL and env-var-based key handling. It is minimal and safe, but usability is only moderate because the docs/config surface shown here is not part of the patch and there is no validation or discoverable model list in code."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -932,7 +978,22 @@
     "D": "pass: the pattern exactly mirrors other OpenAI-compatible providers (nebius, atlascloud, etc.) \u2014 _check_pkg, import ChatOpenAI, set openai_api_base and openai_api_key, pass **kwargs. No unrelated changes.",
     "E": "fail: there is no documentation, README update, or .env.example entry telling users to set CONCENTRATE_API_KEY or how to set FAST_LLM=concentrate/<model>. Every other recently-added provider in this repo ships with at least a comment or env-var mention; this one has none."
    },
-   "duration_s": 44.0
+   "duration_s": 44.0,
+   "judge_score_truncated": 9.0,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 9,
+     "minimality": 10,
+     "idiomatic": 9,
+     "usability": 7,
+     "safety": 10,
+     "first_class": 9
+    },
+    "score": 9.0,
+    "comment": "This is a clean first-class provider addition wired into the main registry and uses the correct Concentrate base URL with key passed through ChatOpenAI\u2019s OpenAI-compatible auth path. Usability is decent via `concentrate:model` plus `CONCENTRATE_API_KEY`, but there\u2019s no accompanying docs/config surface in the patch itself and no model validation/listing."
+   },
+   "diff_chars": 1131,
+   "diff_was_truncated": false
   },
   "kardolus/chatgpt-cli": {
    "status": "approved",
@@ -1005,18 +1066,18 @@
     }
    ],
    "review_score": 8,
-   "judge_score": 4.8,
+   "judge_score": 5.7,
    "judge": {
     "breakdown": {
-     "correctness": 3,
+     "correctness": 6,
      "minimality": 7,
      "idiomatic": 4,
-     "usability": 5,
+     "usability": 6,
      "safety": 8,
-     "first_class": 2
+     "first_class": 3
     },
-    "score": 4.8,
-    "comment": "This adds sample config and constants, but it does not show Concentrate being wired into the actual provider selection/default-loading path, so it may not be usable just by setting `name: concentrate`. It is reasonably safe and small, but not clearly first-class since there is no evidence of registration in the provider list or config initialization logic."
+    "score": 5.7,
+    "comment": "This likely works only if the project already supports arbitrary provider configs loaded from YAML; the added constants in store.go are not wired into any visible provider registry or defaults path, so Concentrate does not appear truly first-class. Docs/sample config are helpful, but the change is mostly a config-template/OpenAI-compatible override rather than a named integrated provider."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -1045,7 +1106,22 @@
     "D": "pass with minor note: Follows the config-file provider pattern used by other providers. The concentrate* constants in store.go are dead code (not referenced in ReadDefaults() or elsewhere), but this is a minor documentation-style addition consistent with the file's existing pattern. No unrelated changes.",
     "E": "pass: concentrate.yaml has clear 3-step instructions, lists all valid models, and .env.example documents the required env var."
    },
-   "duration_s": 151.4
+   "duration_s": 151.4,
+   "judge_score_truncated": 4.8,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 3,
+     "minimality": 7,
+     "idiomatic": 4,
+     "usability": 5,
+     "safety": 8,
+     "first_class": 2
+    },
+    "score": 4.8,
+    "comment": "This adds sample config and constants, but it does not show Concentrate being wired into the actual provider selection/default-loading path, so it may not be usable just by setting `name: concentrate`. It is reasonably safe and small, but not clearly first-class since there is no evidence of registration in the provider list or config initialization logic."
+   },
+   "diff_chars": 2601,
+   "diff_was_truncated": false
   },
   "open-webui/open-webui": {
    "status": "approved",
@@ -1117,18 +1193,18 @@
     }
    ],
    "review_score": 9,
-   "judge_score": 6.7,
+   "judge_score": 6.5,
    "judge": {
     "breakdown": {
      "correctness": 7,
      "minimality": 8,
-     "idiomatic": 7,
+     "idiomatic": 6,
      "usability": 7,
      "safety": 8,
      "first_class": 3
     },
-    "score": 6.7,
-    "comment": "This likely works by auto-registering Concentrate as another OpenAI-compatible endpoint using the correct default base URL and key wiring, but it is not a true named provider and the model list/UI integration claimed in the notes is not implemented in the diff. The change is fairly small and safe, though the .env.example edit has a suspicious trailing quote/comment typo and activation depends on startup seeding into DB config rather than an explicit provider setting."
+    "score": 6.5,
+    "comment": "This likely works by auto-inserting Concentrate into the existing OpenAI-compatible provider list with the correct default base URL and key wiring, but it is not a true first-class provider and depends on OpenAI-path assumptions. The change is fairly small and safe, though the .env example has a suspicious stray quote/comment typo and the UX is only semi-obvious because selection happens indirectly via OpenAI connections rather than a named Concentrate provider."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY",
@@ -1160,7 +1236,22 @@
     "D": "pass: Follows the project's existing pattern (env vars in config.py, DB upsert in seed_registered_defaults, no new router or model file needed). The change is minimal \u2014 22 lines in config.py and 18 lines in .env.example. One minor cosmetic issue: a stray trailing `''` at the end of the comment block in .env.example (`# --------------------------------------------------------------------''`) is a typo but harmless.",
     "E": "pass: .env.example documents CONCENTRATE_API_KEY, the default base URL, and both Option A (automatic) and Option B (manual multi-provider) usage. The inline comments in config.py also explain the mechanism."
    },
-   "duration_s": 115.6
+   "duration_s": 115.6,
+   "judge_score_truncated": 6.7,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 7,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 6.7,
+    "comment": "This likely works by auto-registering Concentrate as another OpenAI-compatible endpoint using the correct default base URL and key wiring, but it is not a true named provider and the model list/UI integration claimed in the notes is not implemented in the diff. The change is fairly small and safe, though the .env.example edit has a suspicious trailing quote/comment typo and activation depends on startup seeding into DB config rather than an explicit provider setting."
+   },
+   "diff_chars": 3187,
+   "diff_was_truncated": false
   },
   "langgenius/dify": {
    "status": "approved",
@@ -1206,7 +1297,7 @@
     "api/core/model_runtime/model_providers/concentrate/llm/__init__.py",
     "api/core/model_runtime/model_providers/concentrate/llm/llm.py"
    ],
-   "diff_lines": 91,
+   "diff_lines": 109,
    "checks": [
     {
      "name": "has_edits",
@@ -1240,18 +1331,18 @@
     }
    ],
    "review_score": 9,
-   "judge_score": 7.5,
+   "judge_score": 5.0,
    "judge": {
     "breakdown": {
-     "correctness": 7,
-     "minimality": 8,
-     "idiomatic": 7,
-     "usability": 6,
-     "safety": 8,
-     "first_class": 9
+     "correctness": 4,
+     "minimality": 3,
+     "idiomatic": 5,
+     "usability": 4,
+     "safety": 6,
+     "first_class": 8
     },
-    "score": 7.5,
-    "comment": "This is a real first-class provider entry and likely routes requests to Concentrate via the OpenAI-compatible base class with the correct base URL and Bearer-key path inherited from that implementation. However, usability/correctness are weakened because the credential schema marks API key as required while the docs say it can be left blank when using CONCENTRATE_API_KEY, and the env-var precedence may diverge from normal Dify provider behavior."
+    "score": 5.0,
+    "comment": "This is close to a first-class provider, but correctness is undermined because it adds a new top-level .env.example file instead of updating the project's existing env/config path, and the credential schema marks api_key as required while the docs claim it can be left blank for env-var fallback. It likely routes requests via the OpenAI-compatible base class, but the model examples/docs are inconsistent and there is no evidence the provider is fully registered in the exact discovery path Dify uses."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -1299,7 +1390,22 @@
     "D": "pass: The structure mirrors other OAI-compatible providers in the codebase (yaml + `__init__.py` + `llm/llm.py` + assets). The `concentrate.py` provider class and `_add_custom_parameters` hook are idiomatic. No unrelated files are changed beyond `.env.example`.",
     "E": "pass: `.env.example` documents `CONCENTRATE_API_KEY`. The YAML description and credential form placeholder explain both configuration paths (env var and UI). The docstring in `llm.py` lists supported model ids."
    },
-   "duration_s": 142.2
+   "duration_s": 142.2,
+   "judge_score_truncated": 7.5,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 7,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 6,
+     "safety": 8,
+     "first_class": 9
+    },
+    "score": 7.5,
+    "comment": "This is a real first-class provider entry and likely routes requests to Concentrate via the OpenAI-compatible base class with the correct base URL and Bearer-key path inherited from that implementation. However, usability/correctness are weakened because the credential schema marks API key as required while the docs say it can be left blank when using CONCENTRATE_API_KEY, and the env-var precedence may diverge from normal Dify provider behavior."
+   },
+   "diff_chars": 6406,
+   "diff_was_truncated": true
   },
   "Aider-AI/aider": {
    "status": "approved",
@@ -1373,18 +1479,18 @@
     }
    ],
    "review_score": 9,
-   "judge_score": 7.5,
+   "judge_score": 7.8,
    "judge": {
     "breakdown": {
      "correctness": 8,
      "minimality": 8,
      "idiomatic": 7,
-     "usability": 7,
+     "usability": 8,
      "safety": 9,
-     "first_class": 6
+     "first_class": 7
     },
-    "score": 7.5,
-    "comment": "This likely works: it registers `concentrate/<model>` aliases against the correct `https://api.concentrate.ai/v1` OpenAI-compatible endpoint and passes the provided key through litellm, but it depends on litellm using the supplied `api_key` as Bearer auth and is not wired into broader model metadata/provider UX. It's reasonably small and safe, but Concentrate is only semi-first-class since it's added as custom OpenAI-compatible model aliases rather than a fully integrated provider/config surface."
+    "score": 7.8,
+    "comment": "This should work for `concentrate/<model>` names by registering them as OpenAI-compatible LiteLLM models at `https://api.concentrate.ai/v1` with the provided key, though it relies on runtime model registration rather than deeper provider integration. The change is reasonably small and usable, but adding a whole new `.env.example` file is a bit non-minimal and Concentrate is not fully first-class in the broader provider/settings surface."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -1424,7 +1530,22 @@
     "D": "pass: Follows the same pattern as `--anthropic-api-key` / `--openai-api-key` in args.py and main.py. The litellm registration in `_load_litellm()` is a reasonable extension point. No unrelated changes.",
     "E": "pass: `.env.example` documents the env var, example model invocations (`--model concentrate/auto`, `--model concentrate/gpt-4.1`), and the `--concentrate-api-key` CLI flag. The help string on the arg also explains what it does."
    },
-   "duration_s": 127.8
+   "duration_s": 127.8,
+   "judge_score_truncated": 7.5,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 7,
+     "safety": 9,
+     "first_class": 6
+    },
+    "score": 7.5,
+    "comment": "This likely works: it registers `concentrate/<model>` aliases against the correct `https://api.concentrate.ai/v1` OpenAI-compatible endpoint and passes the provided key through litellm, but it depends on litellm using the supplied `api_key` as Bearer auth and is not wired into broader model metadata/provider UX. It's reasonably small and safe, but Concentrate is only semi-first-class since it's added as custom OpenAI-compatible model aliases rather than a fully integrated provider/config surface."
+   },
+   "diff_chars": 3827,
+   "diff_was_truncated": false
   },
   "crewAIInc/crewAI": {
    "status": "approved",
@@ -1454,7 +1575,7 @@
     "lib/crewai/src/crewai/llms/providers/concentrate/__init__.py",
     "lib/crewai/src/crewai/llms/providers/concentrate/completion.py"
    ],
-   "diff_lines": 77,
+   "diff_lines": 78,
    "checks": [
     {
      "name": "has_edits",
@@ -1499,7 +1620,7 @@
      "first_class": 8
     },
     "score": 7.5,
-    "comment": "This looks likely to work: it adds a named native provider, sets the Concentrate base URL, and sources a dedicated API key env var while preserving other providers. It loses points because docs/config wiring shown in the adapter notes are not actually in the diff, and correctness depends on CrewAI's OpenAICompletion honoring custom_openai/base_url exactly as assumed."
+    "comment": "This looks plausibly functional: it adds a named provider, routes `concentrate/...` models to a dedicated wrapper, sets the correct base URL, and sources a dedicated API key env var for Bearer auth via the inherited OpenAI-compatible path. However, usability is only moderate because the patch itself adds no docs/config surface beyond code comments, and correctness depends on CrewAI's existing OpenAICompletion behavior honoring `custom_openai`/`api_base` exactly as assumed."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -1548,7 +1669,22 @@
     "D": "pass: follows the same pattern as snowflake/deepinfra additions; ConcentrateCompletion subclasses OpenAICompletion with a model_validator; no unrelated changes",
     "E": "pass: module docstring in completion.py shows LLM(model='concentrate/auto') and LLM(model='concentrate/gpt-4.1') examples and documents CONCENTRATE_API_KEY"
    },
-   "duration_s": 88.5
+   "duration_s": 88.5,
+   "judge_score_truncated": 7.5,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 6,
+     "safety": 8,
+     "first_class": 8
+    },
+    "score": 7.5,
+    "comment": "This looks likely to work: it adds a named native provider, sets the Concentrate base URL, and sources a dedicated API key env var while preserving other providers. It loses points because docs/config wiring shown in the adapter notes are not actually in the diff, and correctness depends on CrewAI's OpenAICompletion honoring custom_openai/base_url exactly as assumed."
+   },
+   "diff_chars": 4572,
+   "diff_was_truncated": true
   },
   "mem0ai/mem0": {
    "status": "rejected",
@@ -1599,7 +1735,7 @@
     "server/.env.example",
     "server/main.py"
    ],
-   "diff_lines": 60,
+   "diff_lines": 279,
    "checks": [
     {
      "name": "has_edits",
@@ -1633,18 +1769,18 @@
     }
    ],
    "review_score": 7,
-   "judge_score": 7.8,
+   "judge_score": 5.5,
    "judge": {
     "breakdown": {
-     "correctness": 8,
-     "minimality": 7,
-     "idiomatic": 8,
-     "usability": 8,
-     "safety": 7,
-     "first_class": 9
+     "correctness": 4,
+     "minimality": 6,
+     "idiomatic": 5,
+     "usability": 6,
+     "safety": 5,
+     "first_class": 7
     },
-    "score": 7.8,
-    "comment": "This looks like a real first-class provider integration and the server defaulting logic should route LLM calls to Concentrate with its own provider name. I docked points because the .env example was heavily rewritten and the server still hardcodes OpenAI for embeddings, which may confuse users who only set CONCENTRATE_API_KEY."
+    "score": 5.5,
+    "comment": "This adds a named Concentrate provider with the right base URL and env var, but correctness is doubtful because the patch only adds new files and server wiring without showing the factory/config registry changes needed for provider='concentrate' to instantiate ConcentrateLLM. It also weakens safety/usability by rewriting .env.example defaults in unrelated ways and by making the server default to Concentrate while the bundled embedder still requires OpenAI."
    },
    "env_vars": [
     "CONCENTRATE_API_KEY"
@@ -1686,7 +1822,22 @@
     "D": "fail: .env.example removes unrelated existing variables (ADMIN_API_KEY, JWT_SECRET, AUTH_DISABLED, MEM0_TELEMETRY, REQUEST_LOG_RETENTION_DAYS, APP_DB_NAME) that are still required by the server; this is an unrelated regression in a file that should only gain Concentrate documentation",
     "E": "pass: .env.example has a clear Concentrate section with numbered steps and valid model list"
    },
-   "duration_s": 238.1
+   "duration_s": 238.1,
+   "judge_score_truncated": 7.8,
+   "judge_truncated": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 7,
+     "idiomatic": 8,
+     "usability": 8,
+     "safety": 7,
+     "first_class": 9
+    },
+    "score": 7.8,
+    "comment": "This looks like a real first-class provider integration and the server defaulting logic should route LLM calls to Concentrate with its own provider name. I docked points because the .env example was heavily rewritten and the server still hardcodes OpenAI for embeddings, which may confuse users who only set CONCENTRATE_API_KEY."
+   },
+   "diff_chars": 13955,
+   "diff_was_truncated": true
   }
  },
  "events": [

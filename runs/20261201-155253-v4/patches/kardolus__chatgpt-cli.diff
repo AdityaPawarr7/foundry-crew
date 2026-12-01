@@ -3,7 +3,49 @@
  config/store.go       | 82 +++++++++++++++++++++++++++++++++++++++++++++++++++
  3 files changed, 107 insertions(+)
 
-fig.Name)
+diff --git a/cmd/chatgpt/config.go b/cmd/chatgpt/config.go
+index 0c8ee43..1f5fb68 100644
+--- a/cmd/chatgpt/config.go
++++ b/cmd/chatgpt/config.go
+@@ -44,6 +44,24 @@ func initConfig(rootCmd *cobra.Command) (config.Config, error) {
+ 	viper.SetEnvPrefix(envPrefix)
+ 	viper.AutomaticEnv()
+ 
++	// When the provider is Concentrate and no config file has set these values,
++	// apply Concentrate-specific defaults so the CLI works correctly with only
++	// CONCENTRATE_API_KEY set and no config file present.
++	// Base URL: https://api.concentrate.ai/v1
++	if envPrefix == "concentrate" {
++		viper.SetDefault("url", "https://api.concentrate.ai")
++		viper.SetDefault("model", "auto")
++		viper.SetDefault("completions_path", "/v1/chat/completions")
++		viper.SetDefault("responses_path", "/v1/responses")
++		viper.SetDefault("models_path", "/v1/models")
++		viper.SetDefault("transcriptions_path", "/v1/audio/transcriptions")
++		viper.SetDefault("speech_path", "/v1/audio/speech")
++		viper.SetDefault("image_generations_path", "/v1/images/generations")
++		viper.SetDefault("image_edits_path", "/v1/images/edits")
++		viper.SetDefault("auth_header", "Authorization")
++		viper.SetDefault("auth_token_prefix", "Bearer ")
++	}
++
+ 	// Now, set up the flags using the fully loaded configuration metadata.
+ 	for _, meta := range configMetadata {
+ 		setupConfigFlags(rootCmd, meta)
+diff --git a/config/manager.go b/config/manager.go
+index 7653c42..955a632 100644
+--- a/config/manager.go
++++ b/config/manager.go
+@@ -20,6 +20,13 @@ func NewManager(cs Store) *Manager {
+ 
+ 	userConfig, err := cs.Read()
+ 	if err == nil {
++		// If the user has specified a non-default provider name, swap the base
++		// defaults for that provider's preset before merging the user config.
++		// This ensures provider-specific URL / path / model defaults are used
++		// even for fields the user did not explicitly set.
++		if userConfig.Name != "" && userConfig.Name != configuration.Name {
++			configuration = ProviderDefaults(userConfig.Name)
 +		}
  		configuration = replaceByConfigFile(configuration, userConfig)
  	}

@@ -1,0 +1,102 @@
+ mem0/configs/llms/concentrate.py | 66 ++++++++++++++++++++++++++++++++++++++++
+ mem0/llms/concentrate.py         | 63 ++++++++++++++++++++++++++++++++++++++
+ mem0/llms/openai.py              | 19 ++++++++++++
+ 3 files changed, 148 insertions(+)
+
+x 0000000..f25ff48
+--- /dev/null
++++ b/mem0/llms/concentrate.py
+@@ -0,0 +1,63 @@
++import logging
++import os
++from typing import Dict, List, Optional, Union
++
++from openai import OpenAI
++
++from mem0.configs.llms.base import BaseLlmConfig
++from mem0.configs.llms.concentrate import ConcentrateConfig
++from mem0.llms.base import LLMBase
++from mem0.llms.openai import OpenAILLM
++
++
++class ConcentrateLLM(OpenAILLM):
++    """
++    LLM provider for Concentrate (https://api.concentrate.ai/v1).
++
++    Concentrate exposes an OpenAI-compatible /v1/chat/completions endpoint.
++    This class reuses OpenAILLM's generate_response logic and only overrides
++    client initialisation to point at the Concentrate base URL and use
++    CONCENTRATE_API_KEY for authentication.
++    """
++
++    def __init__(self, config: Optional[Union[BaseLlmConfig, ConcentrateConfig, Dict]] = None):
++        # Normalise to ConcentrateConfig before calling LLMBase.__init__ so that
++        # self.config carries the concentrate_base_url attribute.  We bypass
++        # OpenAILLM.__init__ entirely to avoid it building an OpenAI client.
++        if config is None:
++            config = ConcentrateConfig()
++        elif isinstance(config, dict):
++            config = ConcentrateConfig(**config)
++        elif not isinstance(config, ConcentrateConfig):
++            config = ConcentrateConfig(
++                model=getattr(config, "model", None),
++                temperature=getattr(config, "temperature", 0.1),
++                api_key=getattr(config, "api_key", None),
++                max_tokens=getattr(config, "max_tokens", 2000),
++                top_p=getattr(config, "top_p", 0.1),
++                top_k=getattr(config, "top_k", 1),
++                enable_vision=getattr(config, "enable_vision", False),
++                vision_details=getattr(config, "vision_details", "auto"),
++                reasoning_effort=getattr(config, "reasoning_effort", None),
++                http_client_proxies=getattr(config, "http_client_proxies", None),
++                is_reasoning_model=getattr(config, "is_reasoning_model", None),
++            )
++
++        # Initialise LLMBase directly (sets self.config) without triggering
++        # OpenAILLM's client construction which expects OpenAI credentials.
++        LLMBase.__init__(self, config)
++
++        if not self.config.model:
++            self.config.model = "auto"
++
++        api_key = self.config.api_key or os.environ.get("CONCENTRATE_API_KEY")
++        if not api_key:
++            raise ValueError(
++                "Concentrate API key not found. "
++                "Set the CONCENTRATE_API_KEY environment variable or pass "
++                "api_key in the provider config."
++            )
++
++        base_url = self.config.concentrate_base_url or "https://api.concentrate.ai/v1"
++
++        self.client = OpenAI(api_key=api_key, base_url=base_url)
+diff --git a/mem0/llms/openai.py b/mem0/llms/openai.py
+index 5fb2864..a63bca1 100644
+--- a/mem0/llms/openai.py
++++ b/mem0/llms/openai.py
+@@ -10,6 +10,25 @@ from mem0.configs.llms.openai import OpenAIConfig
+ from mem0.llms.base import LLMBase
+ from mem0.memory.utils import extract_json
+ 
++# ---------------------------------------------------------------------------
++# Provider registry hook – keeps the factory in one place.
++# ---------------------------------------------------------------------------
++_PROVIDER_MAP = {
++    "concentrate": "mem0.llms.concentrate.ConcentrateLLM",
++}
++
++
++def _load_provider(provider: str, config):
++    """Return an LLM instance for *provider* if it is in the registry, else None."""
++    dotted = _PROVIDER_MAP.get(provider)
++    if dotted is None:
++        return None
++    module_path, cls_name = dotted.rsplit(".", 1)
++    import importlib
++    module = importlib.import_module(module_path)
++    cls = getattr(module, cls_name)
++    return cls(config)
++
+ 
+ class OpenAILLM(LLMBase):
+     def __init__(self, config: Optional[Union[BaseLlmConfig, OpenAIConfig, Dict]] = None):

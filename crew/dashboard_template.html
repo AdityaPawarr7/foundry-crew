@@ -80,6 +80,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tag{font:11px var(--mono);padding:2px 7px;border:1px solid currentColor;white-space:nowrap}
 .s-approved{color:var(--green)}.s-rejected{color:var(--amber)}.s-verify_failed,.s-error,.s-broken{color:var(--red)}
+.s-pass{color:var(--green)}.s-fail_positive,.s-fail_control,.s-fail_setup{color:var(--red)}.s-skipped{color:var(--mute)}
 .s-no_targets,.s-skipped_by_scout,.s-running{color:var(--mute)}.s-fresh,.s-upstream_moved_ok,.s-repaired{color:var(--green)}
 /* scorecards */
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
@@ -138,7 +139,7 @@ details summary{cursor:pointer;font:12px var(--mono);color:var(--mute)}
 <body>
 <nav><div class="in">
  <div class="brand"><svg viewBox="0 0 22 22" aria-hidden="true"><g fill="currentColor" id="logo"></g></svg>Foundry Crew</div>
- <span class="links"><a href="#pipeline">Pipeline</a><a href="#lab">Iterations</a><a href="#scout">Discovery</a><a href="#dive">Repos</a><a href="#replay">Replay</a><a href="#maint">Maintenance</a></span>
+ <span class="links"><a href="#pipeline">Pipeline</a><a href="#lab">Iterations</a><a href="#scout">Discovery</a><a href="#dive">Repos</a><a href="#replay">Replay</a><a href="#e2e">End-to-end</a><a href="#maint">Maintenance</a></span>
  <div class="vsel" id="vsel" role="group" aria-label="Spec version"></div>
 </div></nav>
 <div class="frame">
@@ -187,6 +188,11 @@ details summary{cursor:pointer;font:12px var(--mono);color:var(--mute)}
  <div class="ticker" id="ticker"></div>
  <div class="legend" id="tlLeg"></div>
 </section>
+<section class="band" id="e2e">
+ <h2>End-to-end: does the patched project really call Concentrate?</h2>
+ <p class="mute small" id="e2eSub" style="margin:0 0 16px"></p>
+ <div class="panel scroll"><table id="etable"></table></div>
+</section>
 <section class="band" id="maint">
  <h2>Maintenance: staying up to date</h2>
  <p class="mute small" id="maintSub" style="margin:0 0 16px"></p>
@@ -200,7 +206,7 @@ details summary{cursor:pointer;font:12px var(--mono);color:var(--mute)}
 </div>
 <script>
 {
-const RUNS=/*__RUNS__*/null||[];const MAINT=/*__MAINT__*/null||[];
+const RUNS=/*__RUNS__*/null||[];const MAINT=/*__MAINT__*/null||[];const E2E=/*__E2E__*/null||[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const f1=x=>x==null||isNaN(x)?"–":(+x).toFixed(1);const pct=x=>x==null?"–":Math.round(x*100)+"%";
@@ -351,8 +357,16 @@ function maint(){const r=run(V);const ms=maintAll(r);
  const mx=Math.max(1,...Object.values(tk).map(x=>x[0]+x[1]));
  $("tok").innerHTML=Object.entries(tk).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1])).map(([a,[i,o]])=>`<div class="row"><span>${a}</span><span class="stk"><i style="width:${100*i/mx}%;background:${AC[a]};opacity:.45"></i><i style="width:${100*o/mx}%;background:${AC[a]}"></i></span><span style="text-align:right">${((i+o)/1000).toFixed(0)}k</span></div>`).join("")+`<div class="legend"><span>faded = prompt tokens, solid = output tokens</span></div>`;
  $("log").innerHTML=`<tr><th class="num">t</th><th>Agent</th><th>Repo</th><th>Summary</th></tr>`+r.events.filter(e=>e.kind!=="llm_call").map(e=>`<tr><td class="num">${f1(e.t)}</td><td class="mono small">${e.agent}</td><td class="small">${esc(short(e.repo))}</td><td class="small mute">${esc(e.summary)}</td></tr>`).join("")}
+function e2e(){const r=run(V);const es=E2E.filter(e=>e.meta.of_run===r.meta.run_id);
+ if(!es.length){$("e2eSub").innerHTML=`No end-to-end test for ${V} yet. <span class="mono">python3 -m crew e2e</span> installs each patched project in a clean environment and sends one prompt through its new Concentrate path.`;$("etable").innerHTML="";return}
+ const latest={};es.forEach(e=>Object.entries(e.repos).forEach(([k,x])=>{(latest[k]=latest[k]||[]).push(x)}));
+ const pass=Object.values(latest).filter(a=>a.some(x=>x.status==="pass")).length;
+ $("e2eSub").innerHTML=`The Tester agent writes the install and smoke commands; tools run them twice: once with a <b>bad</b> Concentrate key (must fail) and once with the real key and an <b>invalid OpenAI key</b> (must answer 47 × 89 = 4183). Passing both proves the request went through Concentrate. ${pass} of ${Object.keys(latest).length} patched projects passed in at least one of ${es.length} test runs.`;
+ $("etable").innerHTML=`<tr><th>Repo</th><th>Result per test run</th><th>Reviewer</th><th class="num">Judge</th><th>Command / evidence</th></tr>`+Object.entries(latest).map(([k,a])=>{const x=a.find(y=>y.status==="pass")||a[a.length-1];const rr=r.repos[k]||{};
+  const ev=x.status==="pass"?`bad key → <span class="down">${esc(((x.negative||{}).out||"").trim().split("\n").filter(Boolean).pop()||"error").slice(0,70)}</span><br>real key → <span class="up">${esc(((x.positive||{}).out||"").trim().split("\n")[0].slice(0,40))}</span>`:esc((x.detail||((x.positive||{}).out)||"").trim().split("\n").filter(Boolean).slice(-1)[0]||"").slice(0,140);
+  return `<tr><td>${esc(short(k))}</td><td>${a.map(y=>`<span class="tag s-${y.status}">${esc(y.status.replace("_"," "))}</span>`).join(" ")}</td><td class="small s-${rr.status}">${esc(rr.status||"")}</td><td class="num">${rr.judge_score!=null?f1(rr.judge_score):"–"}</td><td class="small mono" style="overflow-wrap:anywhere">${esc(((x.plan||{}).smoke||"").slice(0,120))}<div class="mute" style="font-family:Inter,sans-serif;margin-top:4px">${ev}</div></td></tr>`}).join("")}
 function render(){if(!RUNS.length){$("headline").textContent="No runs yet";$("lede").textContent="Run python3 -m crew run --spec specs/v3 to fill this page.";return}
- drawV();hero();sphere();route();lab();scout();dive();timeline(null);maint();
+ drawV();hero();sphere();route();lab();scout();dive();timeline(null);e2e();maint();
  $("foot").innerHTML=`Foundry Crew · ${RUNS.length} runs, ${MAINT.length} maintenance checks · every model call routed through Concentrate (api.concentrate.ai/v1) · built ${new Date().toISOString().slice(0,16).replace("T"," ")}`}
 render();
 }

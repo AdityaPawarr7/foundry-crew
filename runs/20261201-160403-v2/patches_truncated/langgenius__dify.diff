@@ -1,0 +1,120 @@
+ .env.example                                       |  4 +
+ .../model_providers/concentrate/__init__.py        |  0
+ .../model_providers/concentrate/concentrate.yaml   | 43 +++++++++++
+ .../concentrate/concentrate_provider.py            | 45 +++++++++++
+ .../model_providers/concentrate/icon_l_en.png      |  0
+ .../model_providers/concentrate/icon_s_en.png      |  0
+ .../model_providers/concentrate/llm/__init__.py    |  0
+ .../model_providers/concentrate/llm/auto.yaml      | 27 +++++++
+ .../concentrate/llm/claude-haiku-4-5.yaml          | 27 +++++++
+ .../concentrate/llm/claude-haiku-5-5.yaml          | 27 +++++++
+ .../concentrate/llm/claude-sonnet-4-5.yaml         | 27 +++++++
+ .../concentrate/llm/claude-sonnet-4-6.yaml         | 27 +++++++
+ .../concentrate/llm/claude-sonnet-5-5.yaml         | 27 +++++++
+ .../concentrate/llm/claude-sonnet-5.yaml           | 27 +++++++
+ .../concentrate/llm/gemini-2.5-flash-lite.yaml     | 27 +++++++
+ .../concentrate/llm/gemini-2.5-flash.yaml          | 27 +++++++
+ .../concentrate/llm/gemini-2.5-pro.yaml            | 27 +++++++
+ .../concentrate/llm/gpt-4.1-mini.yaml              | 27 +++++++
+ .../model_providers/concentrate/llm/gpt-4.1.yaml   | 27 +++++++
+ .../concentrate/llm/gpt-5.4-mini.yaml              | 27 +++++++
+ .../concentrate/llm/gpt-5.4-nano.yaml              | 27 +++++++
+ .../concentrate/llm/gpt-5.4-pro.yaml               | 27 +++++++
+ .../model_providers/concentrate/llm/gpt-5.4.yaml   | 27 +++++++
+ .../model_providers/concentrate/llm/llm.py         | 88 ++++++++++++++++++++++
+ 24 files changed, 612 insertions(+)
+
+el_providers/concentrate/llm/llm.py
+new file mode 100644
+index 00000000..7e6a4210
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
+@@ -0,0 +1,88 @@
++"""Concentrate LLM provider – OpenAI-compatible gateway.
++
++Base URL : https://api.concentrate.ai/v1
++Auth     : Authorization: Bearer <key>
++Models   : auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6,
++           claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5,
++           gpt-5.4-pro, gpt-5.4, gpt-5.4-mini, gpt-5.4-nano,
++           gpt-4.1, gpt-4.1-mini,
++           gemini-2.5-pro, gemini-2.5-flash, gemini-2.5-flash-lite
++
++The API key is read from the CONCENTRATE_API_KEY environment variable when
++no credential is stored in the database, so the provider works with only
++an env-var set (no UI credential required).
++"""
++
++from __future__ import annotations
++
++import os
++from typing import Any, Optional, Union
++
++from core.model_runtime.entities.llm_entities import LLMResult
++from core.model_runtime.entities.message_entities import PromptMessage, PromptMessageTool
++from core.model_runtime.errors.validate import CredentialsValidateFailedError
++from core.model_runtime.model_providers.openai_api_compatible.llm.llm import OAIAPICompatLargeLanguageModel
++
++_CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++
++
++class ConcentrateLargeLanguageModel(OAIAPICompatLargeLanguageModel):
++    """Thin subclass of the OpenAI-compatible LLM that fixes the base URL
++    to Concentrate and resolves the API key from the environment when the
++    credential store has no key.
++    """
++
++    # ------------------------------------------------------------------
++    # Credential helpers
++    # ------------------------------------------------------------------
++
++    def _resolve_credentials(self, credentials: dict) -> dict:
++        """Return a credentials dict with the Concentrate base URL injected
++        and the API key filled from the environment if absent.
++        """
++        creds = dict(credentials)
++        # Always use the Concentrate base URL – never let callers override it.
++        creds["openai_api_base"] = _CONCENTRATE_BASE_URL
++        # Prefer the key stored in the DB; fall back to the env var.
++        if not creds.get("openai_api_key"):
++            # Also accept the provider-level credential field name.
++            if creds.get("concentrate_api_key"):
++                creds["openai_api_key"] = creds["concentrate_api_key"]
++            else:
++                env_key = os.environ.get("CONCENTRATE_API_KEY", "")
++                if not env_key:
++                    raise CredentialsValidateFailedError(
++                        "Concentrate API key is not set. "
++                        "Store it via the UI or set the CONCENTRATE_API_KEY environment variable."
++                    )
++                creds["openai_api_key"] = env_key
++        return creds
++
++    # ------------------------------------------------------------------
++    # Overrides – inject resolved credentials before every call
++    # ------------------------------------------------------------------
++
++    def validate_credentials(self, model: str, credentials: dict) -> None:
++        return super().validate_credentials(model, self._resolve_credentials(credentials))
++
++    def invoke(
++        self,
++        model: str,
++        credentials: dict,
++        prompt_messages: list[PromptMessage],
++        model_parameters: Optional[dict] = None,
++        tools: Optional[list[PromptMessageTool]] = None,
++        stop: Optional[list[str]] = None,
++        stream: bool = True,
++        user: Optional[str] = None,
++    ) -> Union[LLMResult, Any]:
++        return super().invoke(
++            model=model,
++            credentials=self._resolve_credentials(credentials),
++            prompt_messages=prompt_messages,
++            model_parameters=model_parameters,
++            tools=tools,
++            stop=stop,
++            stream=stream,
++            user=user,
++        )

@@ -3,7 +3,32 @@
  backend/open_webui/env.py    |  4 +++
  3 files changed, 94 insertions(+)
 
-1/models` are fetched
+diff --git a/CONCENTRATE.md b/CONCENTRATE.md
+new file mode 100644
+index 0000000..3662dcf
+--- /dev/null
++++ b/CONCENTRATE.md
+@@ -0,0 +1,75 @@
++# Concentrate AI — Integration Guide
++
++Open WebUI ships with built-in support for [Concentrate](https://concentrate.ai),
++an OpenAI-compatible gateway that routes requests across multiple frontier models.
++
++## Quick start
++
++```env
++CONCENTRATE_API_KEY=your_key_here
++# Optional — override the default gateway URL:
++# CONCENTRATE_API_BASE_URL=https://api.concentrate.ai/v1
++```
++
++Set `CONCENTRATE_API_KEY` and restart Open WebUI. Concentrate will appear
++automatically as a connection in **Admin → Settings → Connections** alongside
++any other OpenAI-compatible endpoints you have configured.
++
++## Model selection
++
++All models returned by `GET https://api.concentrate.ai/v1/models` are fetched
 +dynamically at runtime. A representative starting list:
 +
 +| Model ID | Notes |

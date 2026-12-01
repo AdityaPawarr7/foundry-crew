@@ -3,7 +3,81 @@
  mem0/llms/openai.py              | 19 ++++++++++++
  3 files changed, 148 insertions(+)
 
-x 0000000..f25ff48
+diff --git a/mem0/configs/llms/concentrate.py b/mem0/configs/llms/concentrate.py
+new file mode 100644
+index 0000000..f553efa
+--- /dev/null
++++ b/mem0/configs/llms/concentrate.py
+@@ -0,0 +1,66 @@
++from typing import Any, Callable, Optional
++
++from mem0.configs.llms.base import BaseLlmConfig
++
++
++class ConcentrateConfig(BaseLlmConfig):
++    """
++    Configuration class for Concentrate LLM provider.
++    Concentrate exposes an OpenAI-compatible API at https://api.concentrate.ai/v1.
++
++    Valid model ids: auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6,
++    claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4,
++    gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro,
++    gemini-2.5-flash, gemini-2.5-flash-lite.
++    """
++
++    def __init__(
++        self,
++        model: Optional[str] = "auto",
++        temperature: float = 0.1,
++        api_key: Optional[str] = None,
++        max_tokens: int = 2000,
++        top_p: float = 0.1,
++        top_k: int = 1,
++        enable_vision: bool = False,
++        vision_details: Optional[str] = "auto",
++        reasoning_effort: Optional[str] = None,
++        http_client_proxies: Optional[dict] = None,
++        is_reasoning_model: Optional[bool] = None,
++        concentrate_base_url: Optional[str] = None,
++        response_callback: Optional[Callable[[Any, dict, dict], None]] = None,
++    ):
++        """
++        Initialize Concentrate configuration.
++
++        Args:
++            model: Concentrate model id. Defaults to "auto".
++            temperature: Controls randomness, defaults to 0.1.
++            api_key: Concentrate API key. Falls back to CONCENTRATE_API_KEY env var.
++            max_tokens: Maximum tokens to generate, defaults to 2000.
++            top_p: Nucleus sampling parameter, defaults to 0.1.
++            top_k: Top-k sampling parameter, defaults to 1.
++            enable_vision: Enable vision capabilities, defaults to False.
++            vision_details: Vision detail level, defaults to "auto".
++            reasoning_effort: Effort level for reasoning models, defaults to None.
++            http_client_proxies: HTTP client proxy settings, defaults to None.
++            is_reasoning_model: Override reasoning-model detection, defaults to None.
++            concentrate_base_url: Override the Concentrate base URL.
++                Defaults to https://api.concentrate.ai/v1.
++            response_callback: Optional callback for monitoring LLM responses.
++        """
++        super().__init__(
++            model=model,
++            temperature=temperature,
++            api_key=api_key,
++            max_tokens=max_tokens,
++            top_p=top_p,
++            top_k=top_k,
++            enable_vision=enable_vision,
++            vision_details=vision_details,
++            reasoning_effort=reasoning_effort,
++            http_client_proxies=http_client_proxies,
++            is_reasoning_model=is_reasoning_model,
++        )
++        self.concentrate_base_url = concentrate_base_url or "https://api.concentrate.ai/v1"
++        self.response_callback = response_callback
+diff --git a/mem0/llms/concentrate.py b/mem0/llms/concentrate.py
+new file mode 100644
+index 0000000..f25ff48
 --- /dev/null
 +++ b/mem0/llms/concentrate.py
 @@ -0,0 +1,63 @@

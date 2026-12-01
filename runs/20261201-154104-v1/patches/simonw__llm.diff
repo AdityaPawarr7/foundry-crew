@@ -2,7 +2,52 @@
  llm/plugins.py                            |   1 +
  2 files changed, 156 insertions(+)
 
-model_id as the OpenAI model name.
+diff --git a/llm/default_plugins/concentrate_models.py b/llm/default_plugins/concentrate_models.py
+new file mode 100644
+index 0000000..731165f
+--- /dev/null
++++ b/llm/default_plugins/concentrate_models.py
+@@ -0,0 +1,155 @@
++"""Concentrate AI provider plugin for LLM.
++
++Concentrate exposes an OpenAI-compatible API at https://api.concentrate.ai/v1.
++Set the CONCENTRATE_API_KEY environment variable or run:
++
++    llm keys set concentrate
++
++to store your key, then use models like:
++
++    llm -m concentrate/claude-sonnet-4-6 "Hello"
++    llm -m concentrate/auto "Hello"
++"""
++
++import os
++
++import llm
++from llm import hookimpl
++
++CONCENTRATE_API_BASE = "https://api.concentrate.ai/v1"
++CONCENTRATE_KEY_NAME = "concentrate"
++
++# ---------------------------------------------------------------------------
++# Lazy import of the OpenAI-compatible model classes from the sibling plugin
++# so we don't duplicate any logic.
++# ---------------------------------------------------------------------------
++from llm.default_plugins.openai_models import Chat, AsyncChat  # noqa: E402
++
++
++class ConcentrateChat(Chat):
++    """Synchronous chat model routed through Concentrate."""
++
++    # Override the key name so `llm keys set concentrate` is used.
++    needs_key = CONCENTRATE_KEY_NAME
++    key_env_var = "CONCENTRATE_API_KEY"
++
++    def __init__(self, model_id, **kwargs):
++        # Store the Concentrate-specific model name separately so the
++        # parent class can use it when building the API request.
++        concentrate_model_id = model_id
++        # The parent class uses self.model_id as the OpenAI model name.
 +        super().__init__(concentrate_model_id, **kwargs)
 +        # Override the API base URL.
 +        self.api_base = CONCENTRATE_API_BASE

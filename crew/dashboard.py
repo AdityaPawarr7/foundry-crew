@@ -23,10 +23,12 @@ def _load(trace_file: Path) -> dict:
 
 def build(runs_dir: Path, out: Path) -> Path:
     runs = [_load(f) for f in sorted(runs_dir.glob("*/trace.json"))
-            if f.parent.name != "maintenance"]
+            if f.parent.name not in ("maintenance", "e2e")]
     maint = [_load(f) for f in sorted((runs_dir / "maintenance").glob("*/trace.json"))]
+    e2e = [_load(f) for f in sorted((runs_dir / "e2e").glob("*/trace.json"))]
     html = (TEMPLATE.replace("/*__RUNS__*/null", json.dumps(runs).replace("</", "<\\/"))
-                    .replace("/*__MAINT__*/null", json.dumps(maint).replace("</", "<\\/")))
+                    .replace("/*__MAINT__*/null", json.dumps(maint).replace("</", "<\\/"))
+                    .replace("/*__E2E__*/null", json.dumps(e2e).replace("</", "<\\/")))
     out.write_text(html)
     (out.parent / "index.html").write_text(html)  # static hosts (Vercel) serve this at /
     return out

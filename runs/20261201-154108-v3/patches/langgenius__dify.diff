@@ -8,7 +8,165 @@
  .../model_providers/concentrate/llm/llm.py         | 108 +++++++++++++++++++++
  8 files changed, 206 insertions(+)
 
-"auto",
+diff --git a/api/.env.example b/api/.env.example
+index f1358db2..bf98ba53 100644
+--- a/api/.env.example
++++ b/api/.env.example
+@@ -595,6 +595,12 @@ UNSTRUCTURED_API_URL=
+ UNSTRUCTURED_API_KEY=
+ SCARF_NO_ANALYTICS=true
+ 
++# Concentrate AI configuration
++# Get your API key at https://concentrate.ai
++CONCENTRATE_API_KEY=
++# Override the default Concentrate base URL (optional)
++# CONCENTRATE_BASE_URL=https://api.concentrate.ai/v1
++
+ #ssrf
+ SSRF_PROXY_HTTP_URL=
+ SSRF_PROXY_HTTPS_URL=
+diff --git a/api/core/model_runtime/model_providers/concentrate/__init__.py b/api/core/model_runtime/model_providers/concentrate/__init__.py
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/_position.yaml b/api/core/model_runtime/model_providers/concentrate/_position.yaml
+new file mode 100644
+index 00000000..2620134a
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/_position.yaml
+@@ -0,0 +1 @@
++- concentrate
+diff --git a/api/core/model_runtime/model_providers/concentrate/concentrate.yaml b/api/core/model_runtime/model_providers/concentrate/concentrate.yaml
+new file mode 100644
+index 00000000..c19efd68
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/concentrate.yaml
+@@ -0,0 +1,50 @@
++provider: concentrate
++label:
++  en_US: Concentrate
++  zh_Hans: Concentrate
++description:
++  en_US: Concentrate is an OpenAI-compatible LLM gateway that routes requests to the best available model automatically.
++  zh_Hans: Concentrate 是一个兼容 OpenAI 的 LLM 网关，可自动将请求路由到最佳可用模型。
++icon_small:
++  en_US: icon_s_en.svg
++icon_large:
++  en_US: icon_l_en.svg
++background: "#f0f4ff"
++help:
++  title:
++    en_US: Get your API key from Concentrate
++    zh_Hans: 从 Concentrate 获取您的 API 密钥
++  url:
++    en_US: https://concentrate.ai
++supported_model_types:
++  - llm
++configurare_methods:
++  - customizable-model
++model_credential_schema:
++  model:
++    label:
++      en_US: Model Name
++      zh_Hans: 模型名称
++    placeholder:
++      en_US: Enter model name, e.g. auto
++      zh_Hans: 输入模型名称，例如 auto
++  credential_form_schemas:
++    - variable: api_key
++      label:
++        en_US: API Key
++        zh_Hans: API 密钥
++      type: secret-input
++      required: true
++      placeholder:
++        en_US: Enter your Concentrate API key
++        zh_Hans: 输入您的 Concentrate API 密钥
++    - variable: base_url
++      label:
++        en_US: API Base URL
++        zh_Hans: API 基础 URL
++      type: text-input
++      required: false
++      default: https://api.concentrate.ai/v1
++      placeholder:
++        en_US: https://api.concentrate.ai/v1
++        zh_Hans: https://api.concentrate.ai/v1
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/__init__.py b/api/core/model_runtime/model_providers/concentrate/llm/__init__.py
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/_position.yaml b/api/core/model_runtime/model_providers/concentrate/llm/_position.yaml
+new file mode 100644
+index 00000000..a6a299b2
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/_position.yaml
+@@ -0,0 +1,16 @@
++- auto
++- claude-sonnet-5-5
++- claude-sonnet-5
++- claude-sonnet-4-6
++- claude-sonnet-4-5
++- claude-haiku-5-5
++- claude-haiku-4-5
++- gpt-5.4-pro
++- gpt-5.4
++- gpt-5.4-mini
++- gpt-5.4-nano
++- gpt-4.1
++- gpt-4.1-mini
++- gemini-2.5-pro
++- gemini-2.5-flash
++- gemini-2.5-flash-lite
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/auto.yaml b/api/core/model_runtime/model_providers/concentrate/llm/auto.yaml
+new file mode 100644
+index 00000000..e4b4641e
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/auto.yaml
+@@ -0,0 +1,25 @@
++model: auto
++label:
++  en_US: Auto
++  zh_Hans: 自动
++model_type: llm
++features:
++  - stream
++model_properties:
++  mode: chat
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: top_p
++    use_template: top_p
++  - name: max_tokens
++    use_template: max_tokens
++    required: false
++    default: 4096
++    min: 1
++    max: 128000
++pricing:
++  input: '0'
++  output: '0'
++  unit: '0.000001'
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/llm.py b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
+new file mode 100644
+index 00000000..8cecd8e4
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
+@@ -0,0 +1,108 @@
++import logging
++from typing import Optional
++
++import requests
++
++from core.model_runtime.model_providers.__base.large_language_model import LargeLanguageModel
++from core.model_runtime.model_providers.openai_api_compatible.llm.llm import OAIAPICompatLargeLanguageModel
++
++logger = logging.getLogger(__name__)
++
++CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++
++CONCENTRATE_MODELS = [
++    "auto",
 +    "claude-sonnet-5-5",
 +    "claude-sonnet-5",
 +    "claude-sonnet-4-6",

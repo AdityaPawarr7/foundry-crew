@@ -3,6 +3,20 @@
  config/store.go         | 60 +++++++++++++++++++++++++++++++++++++++++++++++++
  3 files changed, 77 insertions(+), 3 deletions(-)
 
+diff --git a/concentrate.env.example b/concentrate.env.example
+new file mode 100644
+index 0000000..17e1f55
+--- /dev/null
++++ b/concentrate.env.example
+@@ -0,0 +1,5 @@
++# Concentrate LLM provider – https://api.concentrate.ai/v1
++#
++# Set your Concentrate API key here (or export it in your shell).
++# This variable is automatically picked up when name=concentrate is active.
++CONCENTRATE_API_KEY=your_concentrate_api_key_here
+diff --git a/config/manager.go b/config/manager.go
+index 7653c42..182fd97 100644
+--- a/config/manager.go
 +++ b/config/manager.go
 @@ -16,10 +16,19 @@ type Manager struct {
  }

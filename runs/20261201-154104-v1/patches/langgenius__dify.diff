@@ -9,7 +9,101 @@
  .../model_providers/concentrate/llm/llm.py         | 22 ++++++++++++
  9 files changed, 162 insertions(+)
 
-con_l.svg
+diff --git a/api/core/model_runtime/model_providers/concentrate/__init__.py b/api/core/model_runtime/model_providers/concentrate/__init__.py
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/concentrate.py b/api/core/model_runtime/model_providers/concentrate/concentrate.py
+new file mode 100644
+index 00000000..acc46e2a
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/concentrate.py
+@@ -0,0 +1,41 @@
++import logging
++
++from core.model_runtime.model_providers.__base.provider import Provider
++
++logger = logging.getLogger(__name__)
++
++
++class ConcentrateProvider(Provider):
++    """
++    Concentrate model provider — OpenAI-compatible gateway.
++    Base URL: https://api.concentrate.ai/v1
++    Auth:     Authorization: Bearer <CONCENTRATE_API_KEY>
++    """
++
++    def validate_provider_credentials(self, credentials: dict) -> None:
++        """
++        Validate the provider-level API key by listing available models.
++        """
++        try:
++            import httpx
++
++            api_key = credentials.get("api_key", "")
++            if not api_key:
++                raise ValueError("Concentrate API key is required.")
++
++            response = httpx.get(
++                "https://api.concentrate.ai/v1/models",
++                headers={"Authorization": f"Bearer {api_key}"},
++                timeout=10,
++            )
++            if response.status_code == 401:
++                raise ValueError("Invalid Concentrate API key.")
++            if response.status_code not in (200, 404):
++                raise ValueError(
++                    f"Concentrate API returned unexpected status {response.status_code} during credential validation."
++                )
++        except ValueError:
++            raise
++        except Exception as e:
++            logger.warning("Concentrate credential validation request failed: %s", e)
++            raise ValueError(f"Failed to validate Concentrate credentials: {e}") from e
+diff --git a/api/core/model_runtime/model_providers/concentrate/concentrate.yaml b/api/core/model_runtime/model_providers/concentrate/concentrate.yaml
+new file mode 100644
+index 00000000..ad0aaf61
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/concentrate.yaml
+@@ -0,0 +1,34 @@
++provider: concentrate
++label:
++  en_US: Concentrate
++  zh_Hans: Concentrate
++description:
++  en_US: Concentrate is an OpenAI-compatible LLM gateway. Use your Concentrate API key to access models such as claude-sonnet-4-6 and auto.
++  zh_Hans: Concentrate 是一个兼容 OpenAI 的 LLM 网关，支持 claude-sonnet-4-6、auto 等模型。
++icon_small:
++  en_US: icon_s.svg
++icon_large:
++  en_US: icon_l.svg
++background: "#f0f4ff"
++help:
++  title:
++    en_US: Get your Concentrate API Key
++    zh_Hans: 获取 Concentrate API Key
++  url:
++    en_US: https://concentrate.ai
++supported_model_types:
++  - llm
++  - text-embedding
++configuratemethods:
++  - customizable-model
++provider_credential_schema:
++  credential_form_schemas:
++    - variable: api_key
++      label:
++        en_US: API Key
++        zh_Hans: API Key
++      type: secret-input
++      required: true
++      placeholder:
++        en_US: Enter your Concentrate API Key
++        zh_Hans: 输入您的 Concentrate API Key
+diff --git a/api/core/model_runtime/model_providers/concentrate/icon_l.svg b/api/core/model_runtime/model_providers/concentrate/icon_l.svg
+new file mode 100644
+index 00000000..057bea50
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/icon_l.svg
 @@ -0,0 +1,5 @@
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40" fill="none">
 +  <rect width="80" height="40" rx="8" fill="#4F6EF7"/>

@@ -1,0 +1,396 @@
+{
+ "meta": {
+  "kind": "e2e",
+  "of_run": "20261201-160400-v5",
+  "spec_version": "v5",
+  "sentinel": "4183",
+  "started": "2026-12-01 17:03:27",
+  "elapsed_s": 59.71
+ },
+ "repos": {
+  "TheR1D/shell_gpt": {
+   "status": "fail_control",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e .",
+    "env": {
+     "USE_CONCENTRATE": "true",
+     "USE_LITELLM": "false"
+    },
+    "smoke": "mkdir -p ~/.config/shell_gpt && cat > ~/.config/shell_gpt/.sgptrc << 'EOF'\nOPENAI_API_KEY=invalid-openai-key\nAPI_BASE_URL=default\nCHAT_CACHE_LENGTH=100\nCHAT_CACHE_PATH=/tmp/shell_gpt/chat_cache\nCACHE_LENGTH=100\nCACHE_PATH=/tmp/shell_gpt/cache\nREQUEST_TIMEOUT=60\nDEFAULT_MODEL=gpt-4o-mini\nDEFAULT_COLOR=magenta\nROLE_STORAGE_PATH=/tmp/shell_gpt/roles\nDEFAULT_EXECUTE_SHELL_CMD=false\nDISABLE_STREAMING=false\nDEFAULT_ANIMATION=true\nCODE_THEME=dracula\nDEFAULT_TEMPERATURE=0.0\nDEFAULT_TOP_P=1.0\nSHOW_FUNCTIONS_OUTPUT=false\nAPI_KEY_TTL=3600\nUSE_LITELLM=false\nUSE_FUNCTIONS=true\nFUNCTIONS_PATH=/tmp/shell_gpt/functions\nSHELL_INTERACTION=true\nOS_NAME=auto\nSHELL_NAME=auto\nMARKDOWN_LIVE_REFRESH_INTERVAL=0\nUSE_CONCENTRATE=true\nCONCENTRATE_API_KEY=\nEOF\nCONCENTRATE_API_KEY_VAL=\"$CONCENTRATE_API_KEY\" && sed -i \"s|^CONCENTRATE_API_KEY=.*|CONCENTRATE_API_KEY=${CONCENTRATE_API_KEY_VAL}|\" ~/.config/shell_gpt/.sgptrc && sgpt --model auto 'What is 47 * 89? Reply with only the number.'",
+    "why": "Pre-populates the sgptrc config file with all required keys (avoiding Missing config key errors), sets USE_CONCENTRATE=true and injects CONCENTRATE_API_KEY so handler.py routes through https://api.concentrate.ai/v1 instead of the invalid OPENAI_API_KEY.",
+    "skip": null
+   },
+   "attempts": 3,
+   "positive": {
+    "exit": 0,
+    "out": "4183                                                                            \nWarning: Input is not a terminal (fd=0).\n"
+   },
+   "negative": {
+    "exit": 0,
+    "out": "4183                                                                            \nWarning: Input is not a terminal (fd=0).\n"
+   },
+   "duration_s": 59.7
+  },
+  "gptme/gptme": {
+   "status": "fail_positive",
+   "stage": "positive",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && .e2e-venv/bin/pip install -e '.[minimal]'",
+    "env": {
+     "GPTME_NONINTERACTIVE": "1",
+     "GPTME_TRUST_PROJECT_SHELL": "1"
+    },
+    "smoke": "python -c \"\nimport os, sys\nfrom gptme.llm import PROVIDER_API_KEYS, PROVIDER_DEFAULT_MODELS\nassert 'concentrate' in PROVIDER_API_KEYS, 'concentrate not in PROVIDER_API_KEYS'\nassert 'concentrate' in PROVIDER_DEFAULT_MODELS, 'concentrate not in PROVIDER_DEFAULT_MODELS'\nprint('Provider registration OK', file=sys.stderr)\n\" && gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+    "why": "Verifies the patch registers 'concentrate' in provider maps then invokes gptme CLI with concentrate/auto, triggering init_concentrate() to build an OpenAI-compatible client at https://api.concentrate.ai/v1 using CONCENTRATE_API_KEY and routing the prompt through llm_openai chat/stream.",
+    "skip": null
+   },
+   "attempts": 3,
+   "positive": {
+    "stage": "positive",
+    "exit": 1,
+    "out": "\nTraceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"/home/claude/work/e2e-20261201-170327/gptme__gptme/gptme/llm/__init__.py\", line 12, in <module>\n    import httpx\nModuleNotFoundError: No module named 'httpx'\n"
+   },
+   "detail": "\nTraceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"/home/claude/work/e2e-20261201-170327/gptme__gptme/gptme/llm/__init__.py\", line 12, in <module>\n    import httpx\nModuleNotFoundError: No module named 'httpx'\n",
+   "duration_s": 42.8
+  },
+  "assafelovic/gpt-researcher": {
+   "status": "fail_positive",
+   "stage": "positive",
+   "plan": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python langchain-openai langchain langchain-core langchain-community openai python-dotenv pydantic json-repair loguru beautifulsoup4 tiktoken aiofiles httpx requests pyyaml",
+    "env": {
+     "FAST_LLM": "concentrate:auto",
+     "SMART_LLM": "concentrate:auto",
+     "STRATEGIC_LLM": "concentrate:auto"
+    },
+    "smoke": "python -c \"\nimport os, sys\nsys.path.insert(0, '.')\n# Patch the module path to avoid importing the full gpt_researcher package\nimport importlib.util, types\n\n# Directly load only the base module we need\nspec = importlib.util.spec_from_file_location('gpt_researcher.llm_provider.generic.base', 'gpt_researcher/llm_provider/generic/base.py')\nmod = importlib.util.load_from_spec = None\n\n# Simpler: just set up minimal stubs and import directly\nimport builtins\n_real_import = builtins.__import__\ndef _stub_import(name, *args, **kwargs):\n    blocked = ['gpt_researcher.agent', 'gpt_researcher.actions', 'json_repair']\n    if any(name.startswith(b) for b in blocked):\n        raise ImportError(f'stubbed {name}')\n    return _real_import(name, *args, **kwargs)\nbuiltins.__import__ = _stub_import\n\nimport asyncio\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\np = GenericLLMProvider.from_provider('concentrate', model='auto')\nresult = asyncio.run(p.get_chat_response('What is 47 * 89? Reply with only the number.', logging=False))\nprint(result)\n\"",
+    "why": "Calls GenericLLMProvider.from_provider('concentrate', model='auto') which exercises the new elif branch constructing a ChatOpenAI instance pointed at api.concentrate.ai/v1 with CONCENTRATE_API_KEY, then sends the sentinel prompt through that Concentrate code path.",
+    "skip": null
+   },
+   "attempts": 3,
+   "positive": {
+    "stage": "positive",
+    "exit": 1,
+    "out": "\nTraceback (most recent call last):\n  File \"<string>\", line 22, in <module>\n  File \"<string>\", line 18, in _stub_import\n  File \"/home/claude/work/e2e-20261201-170327/assafelovic__gpt-researcher/gpt_researcher/__init__.py\", line 1, in <module>\n    from .agent import GPTResearcher\n  File \"<string>\", line 18, in _stub_import\n  File \"/home/claude/work/e2e-20261201-170327/assafelovic__gpt-researcher/gpt_researcher/agent.py\", line 13, in <module>\n    from .actions import (\n  File \"<string>\", line 18, in _stub_import\n  File \"/home/claude/work/e2e-20261201-170327/assafelovic__gpt-researcher/gpt_researcher/actions/__init__.py\", line 2, in <module>\n    from .query_processing import plan_research_outline, get_search_results\n  File \"<string>\", line 18, in _stub_import\n  File \"/home/claude/work/e2e-20261201-170327/assafelovic__gpt-researcher/gpt_researcher/actions/query_processing.py\", line 1, in <module>\n    import json_repair\n  File \"<string>\", line 17, in _stub_import\nImportError: stubbed json_repair\n"
+   },
+   "detail": "archer/agent.py\", line 13, in <module>\n    from .actions import (\n  File \"<string>\", line 18, in _stub_import\n  File \"/home/claude/work/e2e-20261201-170327/assafelovic__gpt-researcher/gpt_researcher/actions/__init__.py\", line 2, in <module>\n    from .query_processing import plan_research_outline, get_search_results\n  File \"<string>\", line 18, in _stub_import\n  File \"/home/claude/work/e2e-20261201-170327/assafelovic__gpt-researcher/gpt_researcher/actions/query_processing.py\", line 1, in <module>\n    import json_repair\n  File \"<string>\", line 17, in _stub_import\nImportError: stubbed json_repair\n",
+   "duration_s": 46.9
+  }
+ },
+ "events": [
+  {
+   "t": 5.68,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "TheR1D/shell_gpt",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 4819,
+   "output_tokens": 200,
+   "latency_s": 4.92,
+   "json_first_try": true
+  },
+  {
+   "t": 5.68,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "TheR1D/shell_gpt",
+   "round": 1,
+   "summary": "sgpt --no-cache --model auto 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e .",
+    "env": {
+     "USE_CONCENTRATE": "true",
+     "USE_LITELLM": "false"
+    },
+    "smoke": "sgpt --no-cache --model auto 'What is 47 * 89? Reply with only the number.'",
+    "why": "Sets USE_CONCENTRATE=true so handler.py picks CONCENTRATE_API_KEY and base_url=https://api.concentrate.ai/v1 instead of the (invalid) OPENAI_API_KEY, routing the prompt through the patched Concentrate code path via the sgpt CLI.",
+    "skip": null
+   }
+  },
+  {
+   "t": 8.89,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "gptme/gptme",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8178,
+   "output_tokens": 214,
+   "latency_s": 6.26,
+   "json_first_try": true
+  },
+  {
+   "t": 8.89,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "gptme/gptme",
+   "round": 1,
+   "summary": "gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e '.[minimal]'",
+    "env": {
+     "GPTME_NONINTERACTIVE": "1"
+    },
+    "smoke": "gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+    "why": "Invokes gptme's CLI with the 'concentrate/auto' model prefix, which triggers init_concentrate() in llm_openai.py to build an OpenAI-compatible client pointed at https://api.concentrate.ai/v1 using CONCENTRATE_API_KEY, then routes the prompt through the existing llm_openai chat/stream path.",
+    "skip": null
+   }
+  },
+  {
+   "t": 10.7,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 1,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 7162,
+   "output_tokens": 384,
+   "latency_s": 9.03,
+   "json_first_try": true
+  },
+  {
+   "t": 10.71,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 1,
+   "summary": "python -c \"\nimport os, asyncio\nos.environ['CONCENTRATE_API_KEY'] = os.environ['CONCENTRATE_API_KEY']\nfrom gpt_researcher.llm_provider.generic.base import Generi",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e '.[all]' --no-deps 2>/dev/null || uv pip install --python .e2e-venv/bin/python langchain-openai langchain langchain-core langchain-community openai python-dotenv pydantic",
+    "env": {
+     "FAST_LLM": "concentrate:auto",
+     "SMART_LLM": "concentrate:auto",
+     "STRATEGIC_LLM": "concentrate:auto"
+    },
+    "smoke": "python -c \"\nimport os, asyncio\nos.environ['CONCENTRATE_API_KEY'] = os.environ['CONCENTRATE_API_KEY']\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\np = GenericLLMProvider.from_provider('concentrate', model='auto')\nresult = asyncio.run(p.get_chat_response('What is 47 * 89? Reply with only the number.', logging=False))\nprint(result)\n\"",
+    "why": "Calls GenericLLMProvider.from_provider('concentrate', ...) which exercises the new elif branch that constructs a ChatOpenAI instance pointed at api.concentrate.ai/v1 using CONCENTRATE_API_KEY, then invokes get_chat_response to send the sentinel prompt through the patched Concentrate code path.",
+    "skip": null
+   }
+  },
+  {
+   "t": 22.21,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "TheR1D/shell_gpt",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 5385,
+   "output_tokens": 481,
+   "latency_s": 8.55,
+   "json_first_try": true
+  },
+  {
+   "t": 22.21,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "TheR1D/shell_gpt",
+   "round": 2,
+   "summary": "sgpt --no-cache --model auto 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e . && mkdir -p \"$HOME/.config/shell_gpt\" && .e2e-venv/bin/python -c \"\nimport os, sys\nsys.path.insert(0, '.')\nfrom sgpt.config import DEFAULT_CONFIG\nlines = []\nfor k, v in DEFAULT_CONFIG.items():\n    lines.append(f'{k}={v}')\nconfig_path = os.path.expanduser('~/.config/shell_gpt/.sgptrc')\nwith open(config_path, 'w') as f:\n    f.write('\\n'.join(lines) + '\\n')\nprint('Config written to', config_path)\n\"",
+    "env": {
+     "USE_CONCENTRATE": "true",
+     "USE_LITELLM": "false"
+    },
+    "smoke": "sgpt --no-cache --model auto 'What is 47 * 89? Reply with only the number.'",
+    "why": "Writes a complete ~/.config/shell_gpt/.sgptrc from DEFAULT_CONFIG so no keys are missing, then sets USE_CONCENTRATE=true via env so handler.py routes through CONCENTRATE_API_KEY and base_url=https://api.concentrate.ai/v1 instead of the invalid OPENAI_API_KEY.",
+    "skip": null
+   }
+  },
+  {
+   "t": 25.63,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 7925,
+   "output_tokens": 947,
+   "latency_s": 12.68,
+   "json_first_try": true
+  },
+  {
+   "t": 25.63,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 2,
+   "summary": "python -c \"\nimport os, sys\nsys.path.insert(0, '.')\n# Patch the module path to avoid importing the full gpt_researcher package\nimport importlib.util, types\n\n# Di",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python langchain-openai langchain langchain-core langchain-community openai python-dotenv pydantic json-repair loguru beautifulsoup4 tiktoken aiofiles httpx requests pyyaml",
+    "env": {
+     "FAST_LLM": "concentrate:auto",
+     "SMART_LLM": "concentrate:auto",
+     "STRATEGIC_LLM": "concentrate:auto"
+    },
+    "smoke": "python -c \"\nimport os, sys\nsys.path.insert(0, '.')\n# Patch the module path to avoid importing the full gpt_researcher package\nimport importlib.util, types\n\n# Directly load just the base module we need\nspec = importlib.util.spec_from_file_location('base', 'gpt_researcher/llm_provider/generic/base.py')\nmod = importlib.util.load_from_spec = None\n\n# Simpler: just set env and import the specific provider class\nos.environ.setdefault('TAVILY_API_KEY', 'dummy')\nos.environ.setdefault('OPENAI_API_KEY', 'dummy-invalid')\n\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\np = GenericLLMProvider.from_provider('concentrate', model='auto')\nimport asyncio\nresult = asyncio.run(p.get_chat_response('What is 47 * 89? Reply with only the number.', logging=False))\nprint(result)\n\"",
+    "why": "Calls GenericLLMProvider.from_provider('concentrate', model='auto') which exercises the new elif branch constructing a ChatOpenAI instance pointed at api.concentrate.ai/v1 with CONCENTRATE_API_KEY, then sends the sentinel prompt through get_chat_response.",
+    "skip": null
+   }
+  },
+  {
+   "t": 29.38,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "gptme/gptme",
+   "round": 2,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8834,
+   "output_tokens": 583,
+   "latency_s": 11.13,
+   "json_first_try": true
+  },
+  {
+   "t": 29.38,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "gptme/gptme",
+   "round": 2,
+   "summary": "gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && .e2e-venv/bin/pip install -e '.[minimal]'",
+    "env": {
+     "GPTME_NONINTERACTIVE": "1",
+     "GPTME_TRUST_PROJECT_SHELL": "1",
+     "GPTME_CHECK": "false"
+    },
+    "smoke": "gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+    "why": "Invokes gptme's CLI with the 'concentrate/auto' model prefix, which triggers init_concentrate() in llm_openai.py to build an OpenAI-compatible client pointed at https://api.concentrate.ai/v1 using CONCENTRATE_API_KEY, then routes the prompt through the existing llm_openai chat/stream path.",
+    "skip": null
+   }
+  },
+  {
+   "t": 42.67,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "gptme/gptme",
+   "round": 3,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 8834,
+   "output_tokens": 663,
+   "latency_s": 12.72,
+   "json_first_try": true
+  },
+  {
+   "t": 42.67,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "gptme/gptme",
+   "round": 3,
+   "summary": "python -c \"\nimport os, sys\nfrom gptme.llm import PROVIDER_API_KEYS, PROVIDER_DEFAULT_MODELS\nassert 'concentrate' in PROVIDER_API_KEYS, 'concentrate not in PROVI",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && .e2e-venv/bin/pip install -e '.[minimal]'",
+    "env": {
+     "GPTME_NONINTERACTIVE": "1",
+     "GPTME_TRUST_PROJECT_SHELL": "1"
+    },
+    "smoke": "python -c \"\nimport os, sys\nfrom gptme.llm import PROVIDER_API_KEYS, PROVIDER_DEFAULT_MODELS\nassert 'concentrate' in PROVIDER_API_KEYS, 'concentrate not in PROVIDER_API_KEYS'\nassert 'concentrate' in PROVIDER_DEFAULT_MODELS, 'concentrate not in PROVIDER_DEFAULT_MODELS'\nprint('Provider registration OK', file=sys.stderr)\n\" && gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'",
+    "why": "Verifies the patch registers 'concentrate' in provider maps then invokes gptme CLI with concentrate/auto, triggering init_concentrate() to build an OpenAI-compatible client at https://api.concentrate.ai/v1 using CONCENTRATE_API_KEY and routing the prompt through llm_openai chat/stream.",
+    "skip": null
+   }
+  },
+  {
+   "t": 42.8,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "fail_positive (positive)"
+  },
+  {
+   "t": 45.21,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "TheR1D/shell_gpt",
+   "round": 3,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 5385,
+   "output_tokens": 748,
+   "latency_s": 13.0,
+   "json_first_try": true
+  },
+  {
+   "t": 45.22,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "TheR1D/shell_gpt",
+   "round": 3,
+   "summary": "mkdir -p ~/.config/shell_gpt && cat > ~/.config/shell_gpt/.sgptrc << 'EOF'\nOPENAI_API_KEY=invalid-openai-key\nAPI_BASE_URL=default\nCHAT_CACHE_LENGTH=100\nCHAT_CAC",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python -e .",
+    "env": {
+     "USE_CONCENTRATE": "true",
+     "USE_LITELLM": "false"
+    },
+    "smoke": "mkdir -p ~/.config/shell_gpt && cat > ~/.config/shell_gpt/.sgptrc << 'EOF'\nOPENAI_API_KEY=invalid-openai-key\nAPI_BASE_URL=default\nCHAT_CACHE_LENGTH=100\nCHAT_CACHE_PATH=/tmp/shell_gpt/chat_cache\nCACHE_LENGTH=100\nCACHE_PATH=/tmp/shell_gpt/cache\nREQUEST_TIMEOUT=60\nDEFAULT_MODEL=gpt-4o-mini\nDEFAULT_COLOR=magenta\nROLE_STORAGE_PATH=/tmp/shell_gpt/roles\nDEFAULT_EXECUTE_SHELL_CMD=false\nDISABLE_STREAMING=false\nDEFAULT_ANIMATION=true\nCODE_THEME=dracula\nDEFAULT_TEMPERATURE=0.0\nDEFAULT_TOP_P=1.0\nSHOW_FUNCTIONS_OUTPUT=false\nAPI_KEY_TTL=3600\nUSE_LITELLM=false\nUSE_FUNCTIONS=true\nFUNCTIONS_PATH=/tmp/shell_gpt/functions\nSHELL_INTERACTION=true\nOS_NAME=auto\nSHELL_NAME=auto\nMARKDOWN_LIVE_REFRESH_INTERVAL=0\nUSE_CONCENTRATE=true\nCONCENTRATE_API_KEY=\nEOF\nCONCENTRATE_API_KEY_VAL=\"$CONCENTRATE_API_KEY\" && sed -i \"s|^CONCENTRATE_API_KEY=.*|CONCENTRATE_API_KEY=${CONCENTRATE_API_KEY_VAL}|\" ~/.config/shell_gpt/.sgptrc && sgpt --model auto 'What is 47 * 89? Reply with only the number.'",
+    "why": "Pre-populates the sgptrc config file with all required keys (avoiding Missing config key errors), sets USE_CONCENTRATE=true and injects CONCENTRATE_API_KEY so handler.py routes through https://api.concentrate.ai/v1 instead of the invalid OPENAI_API_KEY.",
+    "skip": null
+   }
+  },
+  {
+   "t": 46.68,
+   "agent": "tester",
+   "kind": "llm_call",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 3,
+   "summary": "",
+   "model": "claude-sonnet-4-6",
+   "input_tokens": 7925,
+   "output_tokens": 1209,
+   "latency_s": 17.89,
+   "json_first_try": true
+  },
+  {
+   "t": 46.68,
+   "agent": "tester",
+   "kind": "plan",
+   "repo": "assafelovic/gpt-researcher",
+   "round": 3,
+   "summary": "python -c \"\nimport os, sys\nsys.path.insert(0, '.')\n# Patch the module path to avoid importing the full gpt_researcher package\nimport importlib.util, types\n\n# Di",
+   "data": {
+    "setup": "uv venv -p 3.12 .e2e-venv && uv pip install --python .e2e-venv/bin/python langchain-openai langchain langchain-core langchain-community openai python-dotenv pydantic json-repair loguru beautifulsoup4 tiktoken aiofiles httpx requests pyyaml",
+    "env": {
+     "FAST_LLM": "concentrate:auto",
+     "SMART_LLM": "concentrate:auto",
+     "STRATEGIC_LLM": "concentrate:auto"
+    },
+    "smoke": "python -c \"\nimport os, sys\nsys.path.insert(0, '.')\n# Patch the module path to avoid importing the full gpt_researcher package\nimport importlib.util, types\n\n# Directly load only the base module we need\nspec = importlib.util.spec_from_file_location('gpt_researcher.llm_provider.generic.base', 'gpt_researcher/llm_provider/generic/base.py')\nmod = importlib.util.load_from_spec = None\n\n# Simpler: just set up minimal stubs and import directly\nimport builtins\n_real_import = builtins.__import__\ndef _stub_import(name, *args, **kwargs):\n    blocked = ['gpt_researcher.agent', 'gpt_researcher.actions', 'json_repair']\n    if any(name.startswith(b) for b in blocked):\n        raise ImportError(f'stubbed {name}')\n    return _real_import(name, *args, **kwargs)\nbuiltins.__import__ = _stub_import\n\nimport asyncio\nfrom gpt_researcher.llm_provider.generic.base import GenericLLMProvider\np = GenericLLMProvider.from_provider('concentrate', model='auto')\nresult = asyncio.run(p.get_chat_response('What is 47 * 89? Reply with only the number.', logging=False))\nprint(result)\n\"",
+    "why": "Calls GenericLLMProvider.from_provider('concentrate', model='auto') which exercises the new elif branch constructing a ChatOpenAI instance pointed at api.concentrate.ai/v1 with CONCENTRATE_API_KEY, then sends the sentinel prompt through that Concentrate code path.",
+    "skip": null
+   }
+  },
+  {
+   "t": 46.91,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "fail_positive (positive)"
+  },
+  {
+   "t": 59.71,
+   "agent": "tester",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "fail_control"
+  },
+  {
+   "t": 59.71,
+   "agent": "tester",
+   "kind": "done",
+   "repo": null,
+   "round": null,
+   "summary": "{\"fail_positive\": 2, \"fail_control\": 1}"
+  }
+ ]
+}

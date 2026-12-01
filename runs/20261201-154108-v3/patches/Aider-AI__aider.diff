@@ -5,7 +5,81 @@
  aider/resources/model-settings.yml | 86 ++++++++++++++++++++++++++++++++++++++
  5 files changed, 163 insertions(+)
 
-_api_key
+diff --git a/aider/concentrate.py b/aider/concentrate.py
+new file mode 100644
+index 0000000..bcdb8b4
+--- /dev/null
++++ b/aider/concentrate.py
+@@ -0,0 +1,45 @@
++"""Concentrate AI provider support for aider.
++
++Concentrate is an OpenAI-compatible provider accessible at:
++  https://api.concentrate.ai/v1
++
++Authentication uses a Bearer token supplied via CONCENTRATE_API_KEY
++(or the --concentrate-api-key CLI argument).
++
++This module registers the Concentrate custom provider with litellm so that
++model names prefixed with 'concentrate/' are routed to the correct endpoint.
++"""
++
++import os
++
++
++def register_concentrate_provider(litellm_module):
++    """Register the Concentrate custom provider with litellm.
++
++    Call this after litellm has been imported (i.e. after the lazy import
++    resolves) and after CONCENTRATE_API_KEY / CONCENTRATE_API_BASE have been
++    set in the environment.
++
++    litellm supports OpenAI-compatible custom providers via
++    ``custom_provider_map``.  Each entry maps a provider prefix to a dict
++    with ``api_base`` and (optionally) ``api_key``.
++    """
++    api_base = os.environ.get("CONCENTRATE_API_BASE", "https://api.concentrate.ai/v1")
++    api_key = os.environ.get("CONCENTRATE_API_KEY", "")
++
++    # litellm routes 'concentrate/<model>' through its openai-compatible
++    # custom provider mechanism when an entry exists in custom_provider_map.
++    if not hasattr(litellm_module, "custom_provider_map"):
++        litellm_module.custom_provider_map = []
++
++    # Avoid duplicate registration on repeated calls.
++    existing = [e.get("provider") for e in litellm_module.custom_provider_map]
++    if "concentrate" not in existing:
++        litellm_module.custom_provider_map.append(
++            {
++                "provider": "concentrate",
++                "custom_handler": None,  # use built-in openai-compat handler
++                "api_base": api_base,
++                "api_key": api_key,
++            }
++        )
+diff --git a/aider/llm.py b/aider/llm.py
+index c57c274..877f063 100644
+--- a/aider/llm.py
++++ b/aider/llm.py
+@@ -13,6 +13,9 @@ os.environ["OR_SITE_URL"] = AIDER_SITE_URL
+ os.environ["OR_APP_NAME"] = AIDER_APP_NAME
+ os.environ["LITELLM_MODE"] = "PRODUCTION"
+ 
++# Concentrate provider base URL (overridable via CONCENTRATE_API_BASE env var)
++os.environ.setdefault("CONCENTRATE_API_BASE", "https://api.concentrate.ai/v1")
++
+ # `import litellm` takes 1.5 seconds, defer it!
+ 
+ VERBOSE = False
+diff --git a/aider/main.py b/aider/main.py
+index afb3f83..9fa814a 100644
+--- a/aider/main.py
++++ b/aider/main.py
+@@ -612,6 +612,11 @@ def main(argv=None, input=None, output=None, force_git_root=None, return_coder=F
+     if args.anthropic_api_key:
+         os.environ["ANTHROPIC_API_KEY"] = args.anthropic_api_key
+ 
++    if getattr(args, "concentrate_api_key", None):
++        os.environ["CONCENTRATE_API_KEY"] = args.concentrate_api_key
 +    if getattr(args, "concentrate_api_base", None):
 +        os.environ["CONCENTRATE_API_BASE"] = args.concentrate_api_base
 +

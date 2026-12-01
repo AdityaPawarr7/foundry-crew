@@ -1,0 +1,83 @@
+ gpt_researcher/llm_provider/concentrate.py  | 29 +++++++++++++++++++++++++++++
+ gpt_researcher/llm_provider/generic/base.py | 19 +++++++++++++++++++
+ 2 files changed, 48 insertions(+)
+
+diff --git a/gpt_researcher/llm_provider/concentrate.py b/gpt_researcher/llm_provider/concentrate.py
+new file mode 100644
+index 0000000..99cd6a9
+--- /dev/null
++++ b/gpt_researcher/llm_provider/concentrate.py
+@@ -0,0 +1,29 @@
++"""Concentrate LLM provider support.
++
++Concentrate exposes an OpenAI-compatible API at https://api.concentrate.ai/v1.
++See https://concentrate.ai for details.
++"""
++
++from __future__ import annotations
++
++import os
++
++CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++CONCENTRATE_DEFAULT_MODEL = "auto"
++
++
++def get_concentrate_base_url() -> str:
++    """Return the Concentrate base URL, allowing override via env var."""
++    return os.getenv("CONCENTRATE_BASE_URL", CONCENTRATE_BASE_URL).rstrip("/")
++
++
++def get_concentrate_api_key() -> str:
++    """Return the Concentrate API key from the environment."""
++    key = os.getenv("CONCENTRATE_API_KEY", "")
++    if not key:
++        raise ValueError(
++            "CONCENTRATE_API_KEY environment variable is not set. "
++            "Obtain a key from https://concentrate.ai and set it before using "
++            "the 'concentrate' provider."
++        )
++    return key
+diff --git a/gpt_researcher/llm_provider/generic/base.py b/gpt_researcher/llm_provider/generic/base.py
+index 179c7c5..35da403 100644
+--- a/gpt_researcher/llm_provider/generic/base.py
++++ b/gpt_researcher/llm_provider/generic/base.py
+@@ -15,6 +15,11 @@ from gpt_researcher.llm_provider.minimax import (
+     MINIMAX_DEFAULT_MODEL,
+     get_minimax_base_url,
+ )
++from gpt_researcher.llm_provider.concentrate import (
++    CONCENTRATE_DEFAULT_MODEL,
++    get_concentrate_base_url,
++    get_concentrate_api_key,
++)
+ 
+ _SUPPORTED_PROVIDERS = {
+     "openai",
+@@ -45,6 +50,7 @@ _SUPPORTED_PROVIDERS = {
+     "minimax_anthropic",
+     "atlascloud",
+     "nebius",
++    "concentrate",
+ }
+ 
+ NO_SUPPORT_TEMPERATURE_MODELS = [
+@@ -208,6 +214,19 @@ class GenericLLMProvider:
+     @classmethod
+     def from_provider(cls, provider: str, chat_log: str | None = None, verbose: bool=True,
+                       *, llm_timeout: float | None = None, **kwargs: Any):
++        if provider == "concentrate":
++            _check_pkg("langchain_openai")
++            from langchain_openai import ChatOpenAI
++            _base_url = get_concentrate_base_url()
++            _api_key = get_concentrate_api_key()
++            llm = ChatOpenAI(
++                model=kwargs.get("model", CONCENTRATE_DEFAULT_MODEL),
++                openai_api_key=_api_key,
++                openai_api_base=_base_url,
++                **{k: v for k, v in kwargs.items() if k != "model"},
++            )
++            return cls(llm, chat_log=chat_log, verbose=verbose, llm_timeout=llm_timeout)
++
+         if provider == "openai":
+             _check_pkg("langchain_openai")
+             from langchain_openai import ChatOpenAI

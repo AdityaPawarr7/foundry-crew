@@ -1,0 +1,50 @@
+ .env.example                 | 10 ++++++++++
+ backend/open_webui/config.py | 14 ++++++++++++++
+ 2 files changed, 24 insertions(+)
+
+diff --git a/.env.example b/.env.example
+index b0790e0..52b92a0 100644
+--- a/.env.example
++++ b/.env.example
+@@ -5,6 +5,16 @@ OLLAMA_BASE_URL='http://localhost:11434'
+ OPENAI_API_BASE_URL=''
+ OPENAI_API_KEY=''
+ 
++# Concentrate – OpenAI-compatible LLM gateway (https://concentrate.ai)
++# Set CONCENTRATE_API_KEY to automatically register Concentrate as an
++# additional OpenAI-compatible connection. No other changes are needed.
++# Available models: auto, gpt-4.1, gpt-4.1-mini, gpt-5.4, gpt-5.4-mini,
++#   claude-sonnet-4-5, claude-sonnet-5, claude-haiku-4-5, claude-haiku-5-5,
++#   gemini-2.5-pro, gemini-2.5-flash, gemini-2.5-flash-lite, and more.
++# The base URL below is the default; override only if using a custom endpoint.
++CONCENTRATE_API_KEY=''
++# CONCENTRATE_BASE_URL='https://api.concentrate.ai/v1'
++
+ # With WEBSOCKET_MANAGER=redis, room channels require PUBLISH, SUBSCRIBE and
+ # UNSUBSCRIBE/PING permissions plus channel ACLs &socketio and &socketio#*.
+ # Set false for shared-channel delivery. This must match on every instance;
+diff --git a/backend/open_webui/config.py b/backend/open_webui/config.py
+index 8374386..afab38c 100644
+--- a/backend/open_webui/config.py
++++ b/backend/open_webui/config.py
+@@ -352,6 +352,20 @@ except Exception:
+     pass
+ OPENAI_API_BASE_URL = 'https://api.openai.com/v1'
+ 
++# CONCENTRATE_API
++# Concentrate is an OpenAI-compatible LLM gateway (https://concentrate.ai).
++# When CONCENTRATE_API_KEY is set, its endpoint is automatically registered as
++# an additional OpenAI-compatible connection alongside any existing providers.
++# Available models include: auto, gpt-4.1, gpt-4.1-mini, claude-sonnet-4-5,
++# claude-haiku-4-5, gemini-2.5-pro, gemini-2.5-flash, and more.
++
++CONCENTRATE_API_KEY = os.getenv('CONCENTRATE_API_KEY', '')
++CONCENTRATE_BASE_URL = os.getenv('CONCENTRATE_BASE_URL', 'https://api.concentrate.ai/v1').rstrip('/')
++
++if CONCENTRATE_API_KEY and CONCENTRATE_BASE_URL not in OPENAI_API_BASE_URLS:
++    OPENAI_API_BASE_URLS.append(CONCENTRATE_BASE_URL)
++    OPENAI_API_KEYS.append(CONCENTRATE_API_KEY)
++
+ 
+ # Models
+ 

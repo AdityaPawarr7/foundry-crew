@@ -4,7 +4,73 @@
  aider/models.py | 44 ++++++++++++++++++++++++++++++++++++++++++++
  4 files changed, 107 insertions(+)
 
-dule, "custom_provider_map", []
+diff --git a/aider/args.py b/aider/args.py
+index 5b3fdf0..d9ddbaf 100644
+--- a/aider/args.py
++++ b/aider/args.py
+@@ -73,6 +73,15 @@ def get_parser(default_config_files, git_root):
+         "--anthropic-api-key",
+         help="Specify the Anthropic API key",
+     )
++    group.add_argument(
++        "--concentrate-api-key",
++        help="Specify the Concentrate API key (sets CONCENTRATE_API_KEY)",
++    )
++    group.add_argument(
++        "--concentrate-api-base",
++        default="https://api.concentrate.ai/v1",
++        help="Specify the Concentrate API base URL (default: https://api.concentrate.ai/v1)",
++    )
+     group.add_argument(
+         "--openai-api-base",
+         help="Specify the api base url",
+diff --git a/aider/llm.py b/aider/llm.py
+index c57c274..b6236cd 100644
+--- a/aider/llm.py
++++ b/aider/llm.py
+@@ -13,6 +13,9 @@ os.environ["OR_SITE_URL"] = AIDER_SITE_URL
+ os.environ["OR_APP_NAME"] = AIDER_APP_NAME
+ os.environ["LITELLM_MODE"] = "PRODUCTION"
+ 
++# Concentrate provider defaults
++os.environ.setdefault("CONCENTRATE_API_BASE", "https://api.concentrate.ai/v1")
++
+ # `import litellm` takes 1.5 seconds, defer it!
+ 
+ VERBOSE = False
+@@ -41,6 +44,51 @@ class LazyLiteLLM:
+         self._lazy_module.drop_params = True
+         self._lazy_module._logging._disable_debugging()
+ 
++        # Register Concentrate as an OpenAI-compatible provider so that
++        # model ids of the form 'concentrate/<model>' are routed to
++        # https://api.concentrate.ai/v1 using CONCENTRATE_API_KEY.
++        concentrate_base = os.environ.get(
++            "CONCENTRATE_API_BASE", "https://api.concentrate.ai/v1"
++        )
++        concentrate_key = os.environ.get("CONCENTRATE_API_KEY", "")
++        try:
++            self._lazy_module.register_model(
++                {
++                    "concentrate/auto": {
++                        "max_tokens": 16384,
++                        "max_input_tokens": 128000,
++                        "max_output_tokens": 16384,
++                        "input_cost_per_token": 0.000003,
++                        "output_cost_per_token": 0.000015,
++                        "litellm_provider": "openai",
++                        "mode": "chat",
++                    },
++                }
++            )
++        except Exception:
++            pass
++        # Tell litellm to use the Concentrate base URL and key for the
++        # 'concentrate' custom provider prefix.
++        try:
++            if not hasattr(self._lazy_module, "_concentrate_registered"):
++                self._lazy_module.custom_provider_map = getattr(
++                    self._lazy_module, "custom_provider_map", []
 +                )
 +                self._lazy_module.custom_provider_map.append(
 +                    {

@@ -2,7 +2,48 @@
  config/store.go         | 61 +++++++++++++++++++++++++++++++++++++++++++++++++
  2 files changed, 119 insertions(+)
 
-name: concentrate
+diff --git a/config/concentrate.yaml b/config/concentrate.yaml
+new file mode 100644
+index 0000000..f621c7d
+--- /dev/null
++++ b/config/concentrate.yaml
+@@ -0,0 +1,58 @@
++# Concentrate provider configuration for chatgpt-cli
++#
++# Concentrate is an OpenAI-compatible LLM aggregator that routes requests to
++# multiple underlying models through a single API endpoint.
++#
++# Base URL : https://api.concentrate.ai/v1
++# Auth     : Bearer token via CONCENTRATE_API_KEY environment variable
++#
++# To use this provider:
++#   1. Copy this file to your chatgpt-cli config home as config.concentrate.yaml
++#      (run `chatgpt-cli config home` to find the path, or check ~/.config/chatgpt-cli/)
++#   2. Set your API key: export CONCENTRATE_API_KEY=<your-key>
++#   3. Invoke with: chatgpt-cli --config concentrate "Hello"
++#
++# Available models:
++#   auto              - Automatically selects the best available model
++#   claude-sonnet-5-5
++#   claude-sonnet-5
++#   claude-sonnet-4-6
++#   claude-sonnet-4-5
++#   claude-haiku-5-5
++#   claude-haiku-4-5
++#   gpt-5.4-pro
++#   gpt-5.4
++#   gpt-5.4-mini
++#   gpt-5.4-nano
++#   gpt-4.1
++#   gpt-4.1-mini
++#   gemini-2.5-pro
++#   gemini-2.5-flash
++#   gemini-2.5-flash-lite
++#
++# To switch models: chatgpt-cli --config concentrate --set-model gpt-4.1 "Hello"
++# To list models:   chatgpt-cli --config concentrate --list-models
++
++name: concentrate
 +url: https://api.concentrate.ai
 +completions_path: /v1/chat/completions
 +responses_path: /v1/responses

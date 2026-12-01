@@ -3,7 +3,123 @@
  config/store.go         | 73 +++++++++++++++++++++++++++++++++++++++++++++++++
  3 files changed, 163 insertions(+), 3 deletions(-)
 
-vVarName() string {
+diff --git a/config/concentrate.yaml b/config/concentrate.yaml
+new file mode 100644
+index 0000000..b4fde3f
+--- /dev/null
++++ b/config/concentrate.yaml
+@@ -0,0 +1,51 @@
++# Concentrate AI provider configuration for chatgpt-cli
++# Base URL: https://api.concentrate.ai/v1
++#
++# Quick-start
++# -----------
++# 1. Export your Concentrate API key:
++#      export CONCENTRATE_API_KEY="<your-key>"
++#
++# 2a. Copy this file to the default config location:
++#       cp config/concentrate.yaml ~/.config/chatgpt-cli/config.yaml
++#     Then run: chatgpt "Hello from Concentrate!"
++#
++# 2b. Or point the CLI at this file directly:
++#       CHATGPT_CONFIG_HOME="$(pwd)/config" chatgpt "Hello!"
++#
++# 2c. Or use only environment variables (no config file needed):
++#       export CHATGPT_PROVIDER=concentrate
++#       export CONCENTRATE_API_KEY="<your-key>"
++#       chatgpt "Hello from Concentrate!"
++#
++# Available models (use `chatgpt --list-models` to see the live list):
++#   auto                  (let Concentrate pick the best model)
++#   claude-sonnet-5-5     claude-sonnet-5     claude-sonnet-4-6   claude-sonnet-4-5
++#   claude-haiku-5-5      claude-haiku-4-5
++#   gpt-5.4-pro           gpt-5.4             gpt-5.4-mini        gpt-5.4-nano
++#   gpt-4.1               gpt-4.1-mini
++#   gemini-2.5-pro        gemini-2.5-flash    gemini-2.5-flash-lite
++
++name: concentrate
++url: https://api.concentrate.ai/v1
++model: auto
++auth_header: Authorization
++auth_token_prefix: "Bearer "
++completions_path: /chat/completions
++responses_path: /responses
++models_path: /models
++transcriptions_path: /audio/transcriptions
++speech_path: /audio/speech
++image_generations_path: /images/generations
++image_edits_path: /images/edits
++max_tokens: 4096
++context_window: 8192
++temperature: 1.0
++top_p: 1.0
++frequency_penalty: 0.0
++presence_penalty: 0.0
++thread: default
++role: "You are a helpful assistant."
++command_prompt: "[%datetime] [Q%counter]"
++effort: low
++voice: alloy
+diff --git a/config/manager.go b/config/manager.go
+index 7653c42..bf1b3db 100644
+--- a/config/manager.go
++++ b/config/manager.go
+@@ -15,11 +15,41 @@ type Manager struct {
+ 	envErr      error
+ }
+ 
++// NewManager builds a Manager by:
++//  1. Reading the user config file (if present) to discover the provider name.
++//  2. Selecting provider-specific defaults via CHATGPT_PROVIDER env var, the
++//     name field in the config file, or falling back to OpenAI.
++//  3. Merging the user config on top of those defaults.
++//
++// Supported providers and their required env vars:
++//
++//	"openai"      → OPENAI_API_KEY      (default)
++//	"concentrate" → CONCENTRATE_API_KEY  (base URL: https://api.concentrate.ai/v1)
+ func NewManager(cs Store) *Manager {
+-	configuration := cs.ReadDefaults()
++	// Step 1: peek at the user config to find an explicit provider name.
++	userConfig, userErr := cs.Read()
++
++	// Step 2: determine which provider defaults to use.
++	// Priority: CHATGPT_PROVIDER env var > name field in config file > "openai".
++	providerName := os.Getenv("CHATGPT_PROVIDER")
++	if providerName == "" && userErr == nil && userConfig.Name != "" {
++		providerName = userConfig.Name
++	}
++	if providerName == "" {
++		providerName = openAIName
++	}
++
++	var configuration Config
++	if defaultsFn, ok := providerDefaults[providerName]; ok {
++		configuration = defaultsFn()
++	} else {
++		// Unknown provider: fall back to OpenAI defaults so existing behaviour
++		// is preserved; the user can still override every field via config file.
++		configuration = cs.ReadDefaults()
++	}
+ 
+-	userConfig, err := cs.Read()
+-	if err == nil {
++	// Step 3: overlay the user config file values.
++	if userErr == nil {
+ 		configuration = replaceByConfigFile(configuration, userConfig)
+ 	}
+ 
+@@ -43,6 +73,12 @@ func (c *Manager) Err() error {
+ 	return c.envErr
+ }
+ 
++// APIKeyEnvVarName returns the environment variable that the CLI reads the
++// API key from. The name is derived as "<PROVIDER>_API_KEY" where PROVIDER is
++// the upper-cased value of Config.Name. Examples:
++//
++//	Provider name "openai"      → OPENAI_API_KEY
++//	Provider name "concentrate" → CONCENTRATE_API_KEY
+ func (c *Manager) APIKeyEnvVarName() string {
  	return strings.ToUpper(c.Config.Name) + "_" + "API_KEY"
  }
 diff --git a/config/store.go b/config/store.go

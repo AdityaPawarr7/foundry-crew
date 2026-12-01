@@ -4,7 +4,30 @@
  aider/models.py | 38 +++++++++++++++++++++++++++++++++++++-
  4 files changed, 66 insertions(+), 1 deletion(-)
 
-1-mini, gemini-2.5-pro, gemini-2.5-flash,
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..d0efea2
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,21 @@
++# Aider environment variable configuration
++# Copy this file to .env and fill in the values you need.
++
++# OpenAI
++# OPENAI_API_KEY=sk-...
++
++# Anthropic
++# ANTHROPIC_API_KEY=sk-ant-...
++
++# Concentrate (https://concentrate.ai)
++# Use models with the concentrate/ prefix, e.g.:
++#   aider --model concentrate/auto
++#   aider --model concentrate/claude-sonnet-4-6
++#
++# Available model ids:
++#   auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6, claude-sonnet-4-5,
++#   claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4, gpt-5.4-mini,
++#   gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro, gemini-2.5-flash,
 +#   gemini-2.5-flash-lite
 +#
 +# CONCENTRATE_API_KEY=your-key-here

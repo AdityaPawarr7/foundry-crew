@@ -4,7 +4,60 @@
  .../src/crewai/llms/providers/openai/completion.py | 12 ++++++++
  4 files changed, 68 insertions(+), 3 deletions(-)
 
-= "openai"
+diff --git a/.env.test b/.env.test
+index eda0fb4..7151cc7 100644
+--- a/.env.test
++++ b/.env.test
+@@ -14,6 +14,8 @@ ANTHROPIC_API_KEY=fake-anthropic-key
+ GEMINI_API_KEY=fake-gemini-key
+ AZURE_API_KEY=fake-azure-key
+ OPENROUTER_API_KEY=fake-openrouter-key
++CONCENTRATE_API_KEY=fake-concentrate-key
++CONCENTRATE_BASE_URL=https://api.concentrate.ai/v1
+ 
+ # -----------------------------------------------------------------------------
+ # AWS Credentials
+diff --git a/lib/crewai/src/crewai/llm.py b/lib/crewai/src/crewai/llm.py
+index a5d8a03..9c4d11a 100644
+--- a/lib/crewai/src/crewai/llm.py
++++ b/lib/crewai/src/crewai/llm.py
+@@ -217,6 +217,7 @@ SUPPORTED_NATIVE_PROVIDERS: Final[list[str]] = [
+     "dashscope",
+     "snowflake",
+     "deepinfra",
++    "concentrate",
+ ]
+ 
+ 
+@@ -242,6 +243,7 @@ PROVIDER_ALIASES: Final[dict[str, str]] = {
+     "dashscope": "dashscope",
+     "snowflake": "snowflake",
+     "deepinfra": "deepinfra",
++    "concentrate": "concentrate",
+ }
+ 
+ 
+@@ -473,6 +475,11 @@ class LLM(BaseLLM):
+         if provider == "snowflake":
+             return True
+ 
++        if provider == "concentrate":
++            # Concentrate is an OpenAI-compatible gateway; it accepts any model
++            # id from its catalogue (including the special 'auto' routing id).
++            return True
++
+         return False
+ 
+     @classmethod
+@@ -523,10 +530,16 @@ class LLM(BaseLLM):
+                 canonical_provider
+                 and cls._validate_model_in_constants(model_part, canonical_provider)
+             )
++            # Concentrate is always routed as a custom-OpenAI-compatible endpoint;
++            # its base URL comes from CONCENTRATE_BASE_URL (or the hardcoded
++            # default) rather than from OPENAI_BASE_URL / OPENAI_API_BASE.
+             custom_openai_route = bool(
+-                canonical_provider == "openai"
 -                and not valid_native_model
 -                and cls._has_custom_openai_base_url(kwargs)
 +                (

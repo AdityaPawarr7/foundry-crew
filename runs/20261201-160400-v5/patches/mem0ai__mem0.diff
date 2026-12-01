@@ -3,7 +3,119 @@
  server/main.py                   |  3 +-
  3 files changed, 160 insertions(+), 1 deletion(-)
 
-://api.concentrate.ai/v1).
+diff --git a/mem0/configs/llms/concentrate.py b/mem0/configs/llms/concentrate.py
+new file mode 100644
+index 0000000..9993042
+--- /dev/null
++++ b/mem0/configs/llms/concentrate.py
+@@ -0,0 +1,90 @@
++import os
++from typing import Any, Callable, Optional
++
++from mem0.configs.llms.openai import OpenAIConfig
++
++CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++
++
++class ConcentrateConfig(OpenAIConfig):
++    """
++    Configuration class for the Concentrate LLM provider.
++
++    Concentrate exposes an OpenAI-compatible API at https://api.concentrate.ai/v1
++    and supports the following model ids (use 'auto' to let Concentrate choose):
++
++        auto
++        claude-sonnet-5-5
++        claude-sonnet-5
++        claude-sonnet-4-6
++        claude-sonnet-4-5
++        claude-haiku-5-5
++        claude-haiku-4-5
++        gpt-5.4-pro
++        gpt-5.4
++        gpt-5.4-mini
++        gpt-5.4-nano
++        gpt-4.1
++        gpt-4.1-mini
++        gemini-2.5-pro
++        gemini-2.5-flash
++        gemini-2.5-flash-lite
++
++    Authentication uses the CONCENTRATE_API_KEY environment variable.
++    """
++
++    def __init__(
++        self,
++        model: Optional[str] = "auto",
++        temperature: float = 0.1,
++        api_key: Optional[str] = None,
++        max_tokens: int = 2000,
++        top_p: float = 0.1,
++        top_k: int = 1,
++        enable_vision: bool = False,
++        vision_details: Optional[str] = "auto",
++        reasoning_effort: Optional[str] = None,
++        http_client_proxies: Optional[dict] = None,
++        is_reasoning_model: Optional[bool] = None,
++        response_callback: Optional[Callable[[Any, dict, dict], None]] = None,
++    ):
++        """
++        Initialize Concentrate configuration.
++
++        Args:
++            model: Concentrate model id to use. Defaults to 'auto'.
++                   Valid ids: auto, claude-sonnet-5-5, claude-sonnet-5,
++                   claude-sonnet-4-6, claude-sonnet-4-5, claude-haiku-5-5,
++                   claude-haiku-4-5, gpt-5.4-pro, gpt-5.4, gpt-5.4-mini,
++                   gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro,
++                   gemini-2.5-flash, gemini-2.5-flash-lite.
++            temperature: Controls randomness. Defaults to 0.1.
++            api_key: Concentrate API key. If None, reads CONCENTRATE_API_KEY
++                     from the environment.
++            max_tokens: Maximum tokens to generate. Defaults to 2000.
++            top_p: Nucleus sampling parameter. Defaults to 0.1.
++            top_k: Top-k sampling parameter. Defaults to 1.
++            enable_vision: Enable vision capabilities. Defaults to False.
++            vision_details: Vision detail level. Defaults to 'auto'.
++            reasoning_effort: Effort level for reasoning models. Defaults to None.
++            http_client_proxies: HTTP proxy settings. Defaults to None.
++            is_reasoning_model: Override reasoning-model detection. Defaults to None.
++            response_callback: Optional callback for monitoring LLM responses.
++        """
++        resolved_api_key = api_key or os.environ.get("CONCENTRATE_API_KEY")
++
++        super().__init__(
++            model=model,
++            temperature=temperature,
++            api_key=resolved_api_key,
++            max_tokens=max_tokens,
++            top_p=top_p,
++            top_k=top_k,
++            enable_vision=enable_vision,
++            vision_details=vision_details,
++            reasoning_effort=reasoning_effort,
++            http_client_proxies=http_client_proxies,
++            is_reasoning_model=is_reasoning_model,
++            openai_base_url=CONCENTRATE_BASE_URL,
++            response_callback=response_callback,
++        )
+diff --git a/mem0/llms/concentrate.py b/mem0/llms/concentrate.py
+new file mode 100644
+index 0000000..4154105
+--- /dev/null
++++ b/mem0/llms/concentrate.py
+@@ -0,0 +1,68 @@
++import os
++from typing import Dict, Optional, Union
++
++from mem0.configs.llms.base import BaseLlmConfig
++from mem0.configs.llms.concentrate import CONCENTRATE_BASE_URL, ConcentrateConfig
++from mem0.llms.openai import OpenAILLM
++
++
++class ConcentrateLLM(OpenAILLM):
++    """
++    LLM provider for Concentrate (https://api.concentrate.ai/v1).
 +
 +    Concentrate exposes an OpenAI-compatible /v1/chat/completions endpoint,
 +    so this class inherits all generation logic from OpenAILLM and only

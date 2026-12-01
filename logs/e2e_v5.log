@@ -1,0 +1,107 @@
+    5.9s [tester/shell_gpt r1]              llm_call: 
+    5.9s [tester/shell_gpt r1]              plan: sgpt --no-cache --model auto 'What is 47 * 89? Reply with only the number.'
+    7.5s [tester/llm r1]                    llm_call: 
+    7.5s [tester/llm r1]                    plan: llm keys set concentrate <<< "$CONCENTRATE_API_KEY" && llm -m concentrate/auto "What is 47 * 89? Reply with only the number."
+    7.7s [tester/chatgpt-cli r1]            llm_call: 
+    7.7s [tester/chatgpt-cli r1]            plan: chatgpt-cli --config concentrate --no-cache 'What is 47 * 89? Reply with only the number.'
+    9.0s [tester/gptme r1]                  llm_call: 
+    9.0s [tester/gptme r1]                  plan: gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'
+   10.7s [tester/gpt-researcher r1]         llm_call: 
+   10.7s [tester/gpt-researcher r1]         plan: python -c "
+import os, asyncio
+os.environ.setdefault('TAVILY_API_KEY', 'dummy')
+from gpt_researcher.llm_provider.generic.base import GenericLLMProvider
+provider
+   12.2s [tester/chatgpt-cli r2]            llm_call: 
+   12.2s [tester/chatgpt-cli r2]            plan: chatgpt-cli --config concentrate 'What is 47 * 89? Reply with only the number.'
+   17.1s [tester/chatgpt-cli r3]            llm_call: 
+   17.1s [tester/chatgpt-cli r3]            plan: PATH="$(pwd):$PATH" chatgpt-cli --config concentrate 'What is 47 * 89? Reply with only the number.'
+   17.1s [tester/chatgpt-cli]               result: fail_setup (setup)
+   22.8s [tester/llm]                       result: pass
+   27.8s [tester/gpt-researcher r2]         llm_call: 
+   27.8s [tester/gpt-researcher r2]         plan: python -c "
+import os, asyncio, sys
+sys.path.insert(0, '.')
+from gpt_researcher.llm_provider.generic.base import GenericLLMProvider
+provider = GenericLLMProvide
+   30.0s [tester/shell_gpt r2]              llm_call: 
+   30.0s [tester/shell_gpt r2]              plan: mkdir -p "$HOME/.config/shell_gpt" && cat > "$HOME/.config/shell_gpt/.sgptrc" << 'EOF'
+OPENAI_API_KEY=invalid-key
+API_BASE_URL=default
+CHAT_CACHE_LENGTH=100
+CHA
+   35.6s [tester/shell_gpt]                 result: fail_control
+   37.2s [tester/gptme r2]                  llm_call: 
+   37.2s [tester/gptme r2]                  plan: python -m gptme --model concentrate/auto --no-stream 'What is 47 * 89? Reply with only the number.'
+   50.2s [tester/aider r1]                  llm_call: 
+   50.2s [tester/aider r1]                  plan: aider --model concentrate/auto --no-git --yes --no-stream --message 'What is 47 * 89? Reply with only the number.'
+   52.4s [tester/open-webui r1]             llm_call: 
+   52.4s [tester/open-webui r1]             plan: python -c "
+import os, sys
+sys.path.insert(0, 'backend')
+
+# Verify config injection
+os.environ['CONCENTRATE_API_KEY'] = os.environ['CONCENTRATE_API_KEY']
+os.env
+   52.4s [tester/open-webui]                result: skipped
+   56.4s [tester/gpt-researcher r3]         llm_call: 
+   56.4s [tester/gpt-researcher r3]         plan: python -c "
+import os, asyncio, sys
+sys.path.insert(0, '.')
+os.environ.setdefault('TAVILY_API_KEY', 'dummy')
+from gpt_researcher.llm_provider.generic.base impor
+   63.0s [tester/dify r1]                   llm_call: 
+   63.0s [tester/dify r1]                   plan: python -c "
+import os, sys
+sys.path.insert(0, 'api')
+
+# Patch graphon path risk: check if factory scans site-packages and copy if needed
+import importlib.util
+s
+   66.3s [tester/gpt-researcher]            result: fail_positive (positive)
+   71.2s [tester/gptme r3]                  llm_call: 
+   71.2s [tester/gptme r3]                  plan: python -c "
+import os
+from gptme.llm import init_llm, reply
+from gptme.message import Message
+from gptme.config import get_config
+
+config = get_config()
+model =
+   71.7s [tester/gptme]                     result: fail_setup (setup)
+   83.6s [tester/mem0 r1]                   llm_call: 
+   83.6s [tester/mem0 r1]                   plan: python -c "
+from mem0.llms.concentrate import ConcentrateLLM
+from mem0.configs.llms.concentrate import ConcentrateConfig
+import os
+
+config = ConcentrateConfig(m
+   84.7s [tester/crewAI r1]                 llm_call: 
+   84.7s [tester/crewAI r1]                 plan: python -c "
+from crewai import LLM
+llm = LLM('concentrate/auto')
+result = llm.call([{'role': 'user', 'content': 'What is 47 * 89? Reply with only the number.'}]
+  118.0s [tester/mem0]                      result: pass
+  125.8s [tester/aider r2]                  llm_call: 
+  125.8s [tester/aider r2]                  plan: aider --model openai/concentrate/auto --openai-api-base https://api.concentrate.ai/v1 --openai-api-key "$CONCENTRATE_API_KEY" --no-git --yes --no-stream --messa
+  128.2s [tester/crewAI]                    result: pass
+  141.8s [tester/aider r3]                  llm_call: 
+  141.8s [tester/aider r3]                  plan: aider --model openai/concentrate/auto --openai-api-base https://api.concentrate.ai/v1 --openai-api-key "$CONCENTRATE_API_KEY" --no-git --yes --no-stream --messa
+  153.5s [tester/aider]                     result: fail_positive (positive)
+  169.2s [tester/dify r2]                   llm_call: 
+  169.2s [tester/dify r2]                   plan: api/.venv/bin/python -c "
+import os, sys
+
+from core.model_runtime.model_providers.concentrate.llm.llm import ConcentrateLargeLanguageModel
+from core.model_runti
+  178.1s [tester/dify r3]                   llm_call: 
+  178.1s [tester/dify r3]                   plan: cd api && .venv/bin/python -c "
+import os, sys
+sys.path.insert(0, os.path.abspath('.'))
+
+from core.model_runtime.model_providers.concentrate.llm.llm import Conc
+  178.3s [tester/dify]                      result: fail_positive (positive)
+  178.3s [tester]                           done: {"pass": 3, "fail_control": 1, "fail_setup": 2, "fail_positive": 3, "skipped": 1}
+
+e2e trace: /home/claude/crew/runs/e2e/20261201-165816/trace.json
+dashboard: /home/claude/crew/dashboard.html

@@ -1,0 +1,112 @@
+ concentrate.env.example |  5 +++++
+ config/manager.go       | 15 ++++++++++---
+ config/store.go         | 60 +++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 77 insertions(+), 3 deletions(-)
+
++++ b/config/manager.go
+@@ -16,10 +16,19 @@ type Manager struct {
+ }
+ 
+ func NewManager(cs Store) *Manager {
+-	configuration := cs.ReadDefaults()
++	// Peek at the user config to detect provider selection.
++	// If the user has set name: concentrate, start from Concentrate defaults
++	// so that URL, paths, and auth are all correct before merging overrides.
++	userConfig, userErr := cs.Read()
++
++	var configuration Config
++	if userErr == nil && userConfig.Name == concentrateName {
++		configuration = cs.ReadConcentrateDefaults()
++	} else {
++		configuration = cs.ReadDefaults()
++	}
+ 
+-	userConfig, err := cs.Read()
+-	if err == nil {
++	if userErr == nil {
+ 		configuration = replaceByConfigFile(configuration, userConfig)
+ 	}
+ 
+diff --git a/config/store.go b/config/store.go
+index 693a9d8..52e00b4 100644
+--- a/config/store.go
++++ b/config/store.go
+@@ -38,11 +38,40 @@ const (
+ 	openAIVoice                = "voice"
+ )
+ 
++// Concentrate provider constants.
++// API key is read from the CONCENTRATE_API_KEY environment variable.
++const (
++	concentrateName                 = "concentrate"
++	concentrateModel                = "auto"
++	concentrateMaxTokens            = 4096
++	concentrateContextWindow        = 8192
++	concentrateURL                  = "https://api.concentrate.ai/v1"
++	concentrateCompletionsPath      = "/v1/chat/completions"
++	concentrateResponsesPath        = "/v1/responses"
++	concentrateTranscriptionsPath   = "/v1/audio/transcriptions"
++	concentrateSpeechPath           = "/v1/audio/speech"
++	concentrateImageGenerationsPath = "/v1/images/generations"
++	concentrateImageEditsPath       = "/v1/images/edits"
++	concentrateModelsPath           = "/v1/models"
++	concentrateAuthHeader           = "Authorization"
++	concentrateAuthTokenPrefix      = "Bearer "
++	concentrateRole                 = "You are a helpful assistant."
++	concentrateThread               = "default"
++	concentrateTemperature          = 1.0
++	concentrateTopP                 = 1.0
++	concentrateFrequencyPenalty     = 0.0
++	concentratePresencePenalty      = 0.0
++	concentrateCommandPrompt        = "[%datetime] [Q%counter]"
++	concentrateEffort               = "low"
++	concentrateVoice                = "alloy"
++)
++
+ type Store interface {
+ 	Delete(string) error
+ 	List() ([]string, error)
+ 	Read() (Config, error)
+ 	ReadDefaults() Config
++	ReadConcentrateDefaults() Config
+ 	Write(Config) error
+ }
+ 
+@@ -162,6 +191,37 @@ func (f *FileIO) ReadDefaults() Config {
+ 	}
+ }
+ 
++// ReadConcentrateDefaults returns a Config pre-populated for the Concentrate
++// provider. The API key is sourced at runtime from the CONCENTRATE_API_KEY
++// environment variable (via Manager.WithEnvironment / APIKeyEnvVarName).
++func (f *FileIO) ReadConcentrateDefaults() Config {
++	return Config{
++		Name:                 concentrateName,
++		Model:                concentrateModel,
++		Role:                 concentrateRole,
++		MaxTokens:            concentrateMaxTokens,
++		ContextWindow:        concentrateContextWindow,
++		URL:                  concentrateURL,
++		CompletionsPath:      concentrateCompletionsPath,
++		ResponsesPath:        concentrateResponsesPath,
++		TranscriptionsPath:   concentrateTranscriptionsPath,
++		SpeechPath:           concentrateSpeechPath,
++		ImageGenerationsPath: concentrateImageGenerationsPath,
++		ImageEditsPath:       concentrateImageEditsPath,
++		ModelsPath:           concentrateModelsPath,
++		AuthHeader:           concentrateAuthHeader,
++		AuthTokenPrefix:      concentrateAuthTokenPrefix,
++		Thread:               concentrateThread,
++		Temperature:          concentrateTemperature,
++		TopP:                 concentrateTopP,
++		FrequencyPenalty:     concentrateFrequencyPenalty,
++		PresencePenalty:      concentratePresencePenalty,
++		CommandPrompt:        concentrateCommandPrompt,
++		Effort:               concentrateEffort,
++		Voice:                concentrateVoice,
++	}
++}
++
+ func (f *FileIO) Write(config Config) error {
+ 	lock := newFileLock(f.configFilePath)
+ 	if err := lock.Lock(); err != nil {

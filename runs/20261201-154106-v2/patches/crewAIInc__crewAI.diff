@@ -3,7 +3,15 @@
  .../llms/providers/concentrate/completion.py       | 62 ++++++++++++++++++++++
  3 files changed, 77 insertions(+)
 
-rateCompletion
+diff --git a/lib/crewai/src/crewai/llm.py b/lib/crewai/src/crewai/llm.py
+index a5d8a03..66a91ff 100644
+--- a/lib/crewai/src/crewai/llm.py
++++ b/lib/crewai/src/crewai/llm.py
+@@ -55,6 +55,7 @@ from crewai.llms.constants import (
+     GEMINI_MODELS,
+     OPENAI_MODELS,
+ )
++from crewai.llms.providers.concentrate.completion import ConcentrateCompletion
  from crewai.llms.context_window import (
      AZURE_OPENAI_CONTEXT_WINDOWS,
      CONTEXT_WINDOW_USAGE_RATIO,

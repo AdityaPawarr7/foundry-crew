@@ -5,7 +5,253 @@
  server/main.py                   |  22 ++++++-
  5 files changed, 252 insertions(+), 26 deletions(-)
 
-WORD=postgres
+diff --git a/mem0/configs/llms/concentrate.py b/mem0/configs/llms/concentrate.py
+new file mode 100644
+index 0000000..f572ff5
+--- /dev/null
++++ b/mem0/configs/llms/concentrate.py
+@@ -0,0 +1,70 @@
++from typing import Any, Callable, Optional
++
++from mem0.configs.llms.base import BaseLlmConfig
++
++
++class ConcentrateConfig(BaseLlmConfig):
++    """
++    Configuration class for the Concentrate LLM provider.
++    Concentrate exposes an OpenAI-compatible API at https://api.concentrate.ai/v1.
++
++    Set the CONCENTRATE_API_KEY environment variable (or pass api_key directly).
++
++    Available models: auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6,
++    claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4,
++    gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro,
++    gemini-2.5-flash, gemini-2.5-flash-lite.
++    """
++
++    CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++
++    def __init__(
++        self,
++        model: Optional[str] = None,
++        temperature: float = 0.1,
++        api_key: Optional[str] = None,
++        max_tokens: int = 2000,
++        top_p: float = 0.1,
++        top_k: int = 1,
++        enable_vision: bool = False,
++        vision_details: Optional[str] = "auto",
++        reasoning_effort: Optional[str] = None,
++        http_client_proxies: Optional[dict] = None,
++        is_reasoning_model: Optional[bool] = None,
++        concentrate_base_url: Optional[str] = None,
++        response_callback: Optional[Callable[[Any, dict, dict], None]] = None,
++    ):
++        """
++        Initialize Concentrate configuration.
++
++        Args:
++            model: Concentrate model id to use (e.g. "auto", "gpt-4.1"). Defaults to "auto".
++            temperature: Controls randomness, defaults to 0.1.
++            api_key: Concentrate API key. Falls back to CONCENTRATE_API_KEY env var.
++            max_tokens: Maximum tokens to generate, defaults to 2000.
++            top_p: Nucleus sampling parameter, defaults to 0.1.
++            top_k: Top-k sampling parameter, defaults to 1.
++            enable_vision: Enable vision capabilities, defaults to False.
++            vision_details: Vision detail level, defaults to "auto".
++            reasoning_effort: Effort level for reasoning models, defaults to None.
++            http_client_proxies: HTTP client proxy settings, defaults to None.
++            is_reasoning_model: Explicit override for reasoning-model detection.
++            concentrate_base_url: Override the Concentrate base URL (rarely needed).
++                Defaults to https://api.concentrate.ai/v1.
++            response_callback: Optional callback for monitoring LLM responses.
++        """
++        super().__init__(
++            model=model,
++            temperature=temperature,
++            api_key=api_key,
++            max_tokens=max_tokens,
++            top_p=top_p,
++            top_k=top_k,
++            enable_vision=enable_vision,
++            vision_details=vision_details,
++            reasoning_effort=reasoning_effort,
++            http_client_proxies=http_client_proxies,
++            is_reasoning_model=is_reasoning_model,
++        )
++        self.concentrate_base_url = concentrate_base_url or self.CONCENTRATE_BASE_URL
++        self.response_callback = response_callback
+diff --git a/mem0/llms/__init__.py b/mem0/llms/__init__.py
+index e69de29..c9ed4c8 100644
+--- a/mem0/llms/__init__.py
++++ b/mem0/llms/__init__.py
+@@ -0,0 +1,2 @@
++# This file intentionally left mostly empty.
++# Provider classes are loaded on demand by the LLM factory.
+diff --git a/mem0/llms/concentrate.py b/mem0/llms/concentrate.py
+new file mode 100644
+index 0000000..3224be3
+--- /dev/null
++++ b/mem0/llms/concentrate.py
+@@ -0,0 +1,134 @@
++import json
++import logging
++import os
++from typing import Dict, List, Optional, Union
++
++from openai import OpenAI
++
++from mem0.configs.llms.base import BaseLlmConfig
++from mem0.configs.llms.concentrate import ConcentrateConfig
++from mem0.llms.base import LLMBase
++from mem0.memory.utils import extract_json
++
++
++class ConcentrateLLM(LLMBase):
++    """
++    LLM provider for Concentrate (https://api.concentrate.ai/v1).
++
++    Uses the OpenAI-compatible /v1/chat/completions endpoint.
++    Authentication: Bearer token via CONCENTRATE_API_KEY env var or config.api_key.
++
++    Supported models: auto, claude-sonnet-5-5, claude-sonnet-5, claude-sonnet-4-6,
++    claude-sonnet-4-5, claude-haiku-5-5, claude-haiku-4-5, gpt-5.4-pro, gpt-5.4,
++    gpt-5.4-mini, gpt-5.4-nano, gpt-4.1, gpt-4.1-mini, gemini-2.5-pro,
++    gemini-2.5-flash, gemini-2.5-flash-lite.
++    """
++
++    def __init__(self, config: Optional[Union[BaseLlmConfig, ConcentrateConfig, Dict]] = None):
++        if config is None:
++            config = ConcentrateConfig()
++        elif isinstance(config, dict):
++            config = ConcentrateConfig(**config)
++        elif isinstance(config, BaseLlmConfig) and not isinstance(config, ConcentrateConfig):
++            config = ConcentrateConfig(
++                model=config.model,
++                temperature=config.temperature,
++                api_key=config.api_key,
++                max_tokens=config.max_tokens,
++                top_p=config.top_p,
++                top_k=config.top_k,
++                enable_vision=config.enable_vision,
++                vision_details=config.vision_details,
++                reasoning_effort=getattr(config, "reasoning_effort", None),
++                http_client_proxies=config.http_client_proxies,
++                is_reasoning_model=getattr(config, "is_reasoning_model", None),
++            )
++
++        super().__init__(config)
++
++        if not self.config.model:
++            self.config.model = "auto"
++
++        api_key = self.config.api_key or os.environ.get("CONCENTRATE_API_KEY")
++        if not api_key:
++            raise ValueError(
++                "Concentrate API key not found. "
++                "Set the CONCENTRATE_API_KEY environment variable or pass api_key in config."
++            )
++
++        self.client = OpenAI(
++            api_key=api_key,
++            base_url=self.config.concentrate_base_url,  # https://api.concentrate.ai/v1
++        )
++
++    def _parse_response(self, response, tools):
++        """
++        Process the response based on whether tools are used or not.
++
++        Args:
++            response: The raw response from the Concentrate API.
++            tools: The list of tools provided in the request.
++
++        Returns:
++            str or dict: The processed response.
++        """
++        if tools:
++            processed_response = {
++                "content": response.choices[0].message.content,
++                "tool_calls": [],
++            }
++            if response.choices[0].message.tool_calls:
++                for tool_call in response.choices[0].message.tool_calls:
++                    processed_response["tool_calls"].append(
++                        {
++                            "name": tool_call.function.name,
++                            "arguments": json.loads(extract_json(tool_call.function.arguments)),
++                        }
++                    )
++            return processed_response
++        else:
++            return response.choices[0].message.content
++
++    def generate_response(
++        self,
++        messages: List[Dict[str, str]],
++        response_format=None,
++        tools: Optional[List[Dict]] = None,
++        tool_choice: str = "auto",
++        **kwargs,
++    ):
++        """
++        Generate a response using the Concentrate API.
++
++        Args:
++            messages (list): List of message dicts containing 'role' and 'content'.
++            response_format (str or object, optional): Format of the response.
++            tools (list, optional): List of tools the model can call.
++            tool_choice (str, optional): Tool choice method. Defaults to "auto".
++            **kwargs: Additional parameters forwarded to the API.
++
++        Returns:
++            str or dict: The generated response.
++        """
++        params = self._get_supported_params(messages=messages, **kwargs)
++        params.update({
++            "model": self.config.model,
++            "messages": messages,
++        })
++
++        if response_format:
++            params["response_format"] = response_format
++        if tools:
++            params["tools"] = tools
++            params["tool_choice"] = tool_choice
++
++        response = self.client.chat.completions.create(**params)
++        parsed_response = self._parse_response(response, tools)
++
++        if self.config.response_callback:
++            try:
++                self.config.response_callback(self, response, params)
++            except Exception as e:
++                logging.error(f"Error in Concentrate response_callback: {e}")
++
++        return parsed_response
+diff --git a/server/.env.example b/server/.env.example
+index 3e44034..4dbcf87 100644
+--- a/server/.env.example
++++ b/server/.env.example
+@@ -1,34 +1,38 @@
+-OPENAI_API_KEY=
++# ── Mem0 Server environment variables ──────────────────────────────────────
+ 
+-# Optional: other bundled LLM/embedder providers (set the key for the one you want to use)
+-# ANTHROPIC_API_KEY=
+-# GOOGLE_API_KEY=
++# Auth (required unless AUTH_DISABLED=true)
++JWT_SECRET=change-me-generate-with-openssl-rand-base64-48
++# ADMIN_API_KEY=your-long-random-admin-key
++# AUTH_DISABLED=true   # local dev only
+ 
+-# Postgres — POSTGRES_PASSWORD is required; docker-compose will not start without it.
++# PostgreSQL
+ POSTGRES_HOST=postgres
+ POSTGRES_PORT=5432
+ POSTGRES_DB=postgres
+ POSTGRES_USER=postgres
+-POSTGRES_PASSWORD=
++POSTGRES_PASSWORD=postgres
  POSTGRES_COLLECTION_NAME=memories
  
 -ADMIN_API_KEY=

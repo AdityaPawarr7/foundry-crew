@@ -24,7 +24,657 @@
  .../model_providers/concentrate/llm/llm.py         | 88 ++++++++++++++++++++++
  24 files changed, 612 insertions(+)
 
-el_providers/concentrate/llm/llm.py
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 00000000..3564d902
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,4 @@
++# Concentrate AI provider
++# Get your key at https://concentrate.ai
++# Used by the built-in Concentrate model provider (api/core/model_runtime/model_providers/concentrate/)
++CONCENTRATE_API_KEY=
+diff --git a/api/core/model_runtime/model_providers/concentrate/__init__.py b/api/core/model_runtime/model_providers/concentrate/__init__.py
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/concentrate.yaml b/api/core/model_runtime/model_providers/concentrate/concentrate.yaml
+new file mode 100644
+index 00000000..adf324da
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/concentrate.yaml
+@@ -0,0 +1,43 @@
++provider: concentrate
++label:
++  en_US: Concentrate
++  zh_Hans: Concentrate
++description:
++  en_US: Concentrate AI – OpenAI-compatible LLM gateway (https://concentrate.ai)
++  zh_Hans: Concentrate AI – 兼容 OpenAI 的 LLM 网关
++icon_small:
++  en_US: icon_s_en.png
++icon_large:
++  en_US: icon_l_en.png
++background: "#f0f4ff"
++help:
++  title:
++    en_US: Get your Concentrate API key
++    zh_Hans: 获取 Concentrate API 密钥
++  url:
++    en_US: https://concentrate.ai
++supported_model_types:
++  - llm
++configuratemethods:
++  - customizable-model
++validate_credentials_and_models: false
++provider_credential_schema:
++  credential_form_schemas:
++    - variable: concentrate_api_key
++      label:
++        en_US: API Key
++        zh_Hans: API 密钥
++      type: secret-input
++      required: true
++      placeholder:
++        en_US: Enter your Concentrate API key (or set CONCENTRATE_API_KEY env var)
++        zh_Hans: 输入 Concentrate API 密钥（或设置 CONCENTRATE_API_KEY 环境变量）
++model_credential_schema:
++  model:
++    label:
++      en_US: Model Name
++      zh_Hans: 模型名称
++    placeholder:
++      en_US: "e.g. auto, gpt-4.1, claude-sonnet-4-5, gemini-2.5-flash"
++      zh_Hans: "例如 auto、gpt-4.1、claude-sonnet-4-5"
++  credential_form_schemas: []
+diff --git a/api/core/model_runtime/model_providers/concentrate/concentrate_provider.py b/api/core/model_runtime/model_providers/concentrate/concentrate_provider.py
+new file mode 100644
+index 00000000..8fb15d4b
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/concentrate_provider.py
+@@ -0,0 +1,45 @@
++"""Concentrate provider – resolves the API key from the environment when
++no credential is stored in the database.
++"""
++
++from __future__ import annotations
++
++import os
++
++from core.model_runtime.errors.validate import CredentialsValidateFailedError
++from core.model_runtime.model_providers.__base.model_provider import ModelProvider
++
++_CONCENTRATE_BASE_URL = "https://api.concentrate.ai/v1"
++
++
++class ConcentrateProvider(ModelProvider):
++    """Provider entry-point for Concentrate.
++
++    Credential fields
++    -----------------
++    concentrate_api_key : str
++        The Bearer token sent to https://api.concentrate.ai/v1.
++        When absent from the stored credential the value is read from the
++        ``CONCENTRATE_API_KEY`` environment variable.
++    """
++
++    def validate_provider_credentials(self, credentials: dict) -> None:
++        """Validate that an API key is available (DB or env-var)."""
++        api_key = credentials.get("concentrate_api_key") or os.environ.get("CONCENTRATE_API_KEY", "")
++        if not api_key:
++            raise CredentialsValidateFailedError(
++                "Concentrate API key is missing. "
++                "Provide it in the credential form or set the CONCENTRATE_API_KEY environment variable."
++            )
++        # Delegate a live validation call to the LLM model class.
++        try:
++            model_instance = self.get_model_instance("llm")
++            model_instance.validate_credentials(
++                model="auto",
++                credentials={
++                    "openai_api_key": api_key,
++                    "openai_api_base": _CONCENTRATE_BASE_URL,
++                },
++            )
++        except Exception as ex:
++            raise CredentialsValidateFailedError(str(ex)) from ex
+diff --git a/api/core/model_runtime/model_providers/concentrate/icon_l_en.png b/api/core/model_runtime/model_providers/concentrate/icon_l_en.png
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/icon_s_en.png b/api/core/model_runtime/model_providers/concentrate/icon_s_en.png
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/__init__.py b/api/core/model_runtime/model_providers/concentrate/llm/__init__.py
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/auto.yaml b/api/core/model_runtime/model_providers/concentrate/llm/auto.yaml
+new file mode 100644
+index 00000000..41572b54
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/auto.yaml
+@@ -0,0 +1,27 @@
++model: auto
++label:
++  en_US: auto
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 128000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 32768
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "0"
++  output: "0"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/claude-haiku-4-5.yaml b/api/core/model_runtime/model_providers/concentrate/llm/claude-haiku-4-5.yaml
+new file mode 100644
+index 00000000..295a6b80
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/claude-haiku-4-5.yaml
+@@ -0,0 +1,27 @@
++model: claude-haiku-4-5
++label:
++  en_US: Claude Haiku 4.5
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 200000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 8192
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "0.8"
++  output: "4"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/claude-haiku-5-5.yaml b/api/core/model_runtime/model_providers/concentrate/llm/claude-haiku-5-5.yaml
+new file mode 100644
+index 00000000..b0a407d8
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/claude-haiku-5-5.yaml
+@@ -0,0 +1,27 @@
++model: claude-haiku-5-5
++label:
++  en_US: Claude Haiku 5.5
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 200000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 8192
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "0.8"
++  output: "4"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-5.yaml b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-5.yaml
+new file mode 100644
+index 00000000..7a718a52
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-5.yaml
+@@ -0,0 +1,27 @@
++model: claude-sonnet-4-5
++label:
++  en_US: Claude Sonnet 4.5
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 200000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 8192
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "3"
++  output: "15"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-6.yaml b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-6.yaml
+new file mode 100644
+index 00000000..d868e430
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-4-6.yaml
+@@ -0,0 +1,27 @@
++model: claude-sonnet-4-6
++label:
++  en_US: Claude Sonnet 4.6
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 200000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 8192
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "3"
++  output: "15"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-5-5.yaml b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-5-5.yaml
+new file mode 100644
+index 00000000..0faefd79
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-5-5.yaml
+@@ -0,0 +1,27 @@
++model: claude-sonnet-5-5
++label:
++  en_US: Claude Sonnet 5.5
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 200000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 16000
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "3"
++  output: "15"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-5.yaml b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-5.yaml
+new file mode 100644
+index 00000000..4ff720b3
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/claude-sonnet-5.yaml
+@@ -0,0 +1,27 @@
++model: claude-sonnet-5
++label:
++  en_US: Claude Sonnet 5
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 200000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 16000
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "3"
++  output: "15"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gemini-2.5-flash-lite.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gemini-2.5-flash-lite.yaml
+new file mode 100644
+index 00000000..ffff5dca
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gemini-2.5-flash-lite.yaml
+@@ -0,0 +1,27 @@
++model: gemini-2.5-flash-lite
++label:
++  en_US: Gemini 2.5 Flash Lite
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 1000000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 65536
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "0.01"
++  output: "0.04"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gemini-2.5-flash.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gemini-2.5-flash.yaml
+new file mode 100644
+index 00000000..831be8ad
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gemini-2.5-flash.yaml
+@@ -0,0 +1,27 @@
++model: gemini-2.5-flash
++label:
++  en_US: Gemini 2.5 Flash
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 1000000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 65536
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "0.075"
++  output: "0.30"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gemini-2.5-pro.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gemini-2.5-pro.yaml
+new file mode 100644
+index 00000000..eb36a7f3
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gemini-2.5-pro.yaml
+@@ -0,0 +1,27 @@
++model: gemini-2.5-pro
++label:
++  en_US: Gemini 2.5 Pro
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 1000000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 8192
++    min: 1
++    max: 65536
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "1.25"
++  output: "10"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gpt-4.1-mini.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gpt-4.1-mini.yaml
+new file mode 100644
+index 00000000..0f4081c4
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gpt-4.1-mini.yaml
+@@ -0,0 +1,27 @@
++model: gpt-4.1-mini
++label:
++  en_US: GPT-4.1 Mini
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 128000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 32768
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "0.4"
++  output: "1.6"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gpt-4.1.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gpt-4.1.yaml
+new file mode 100644
+index 00000000..6e6cdc24
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gpt-4.1.yaml
+@@ -0,0 +1,27 @@
++model: gpt-4.1
++label:
++  en_US: GPT-4.1
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 128000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 32768
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "2"
++  output: "8"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4-mini.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4-mini.yaml
+new file mode 100644
+index 00000000..b79d1cd1
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4-mini.yaml
+@@ -0,0 +1,27 @@
++model: gpt-5.4-mini
++label:
++  en_US: GPT-5.4 Mini
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 128000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 32768
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "0.4"
++  output: "1.6"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4-nano.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4-nano.yaml
+new file mode 100644
+index 00000000..0beade90
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4-nano.yaml
+@@ -0,0 +1,27 @@
++model: gpt-5.4-nano
++label:
++  en_US: GPT-5.4 Nano
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 128000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 32768
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "0.1"
++  output: "0.4"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4-pro.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4-pro.yaml
+new file mode 100644
+index 00000000..5ee97ad3
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4-pro.yaml
+@@ -0,0 +1,27 @@
++model: gpt-5.4-pro
++label:
++  en_US: GPT-5.4 Pro
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 128000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 32768
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "10"
++  output: "30"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4.yaml
+new file mode 100644
+index 00000000..ac543a13
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4.yaml
+@@ -0,0 +1,27 @@
++model: gpt-5.4
++label:
++  en_US: GPT-5.4
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 128000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 32768
++  - name: top_p
++    use_template: top_p
++  - name: stream
++    use_template: stream
++pricing:
++  input: "5"
++  output: "15"
++  unit: "0.000001"
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/llm.py b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
 new file mode 100644
 index 00000000..7e6a4210
 --- /dev/null

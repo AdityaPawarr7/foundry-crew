@@ -2,7 +2,49 @@
  llm/plugins.py                            |   1 +
  2 files changed, 134 insertions(+)
 
- "gemini-2.5-flash-lite",
+diff --git a/llm/default_plugins/concentrate_models.py b/llm/default_plugins/concentrate_models.py
+new file mode 100644
+index 0000000..19fd476
+--- /dev/null
++++ b/llm/default_plugins/concentrate_models.py
+@@ -0,0 +1,133 @@
++"""First-class Concentrate provider for llm.
++
++Base URL : https://api.concentrate.ai/v1
++Auth     : Authorization: Bearer <CONCENTRATE_API_KEY>
++Protocol : OpenAI-compatible /v1/chat/completions  (Chat / AsyncChat)
++
++Set your key with:
++    llm keys set concentrate
++or via the environment variable CONCENTRATE_API_KEY.
++"""
++import click
++
++import llm
++from llm import hookimpl
++
++CONCENTRATE_API_BASE = "https://api.concentrate.ai/v1"
++
++# Model IDs offered by Concentrate (source: concentrate_models_sample).
++# All are registered with the prefix "concentrate/" to avoid collisions
++# with identically-named OpenAI built-in models (e.g. gpt-4.1, gpt-4.1-mini).
++CONCENTRATE_MODELS = [
++    "auto",
++    "claude-sonnet-5-5",
++    "claude-sonnet-5",
++    "claude-sonnet-4-6",
++    "claude-sonnet-4-5",
++    "claude-haiku-5-5",
++    "claude-haiku-4-5",
++    "gpt-5.4-pro",
++    "gpt-5.4",
++    "gpt-5.4-mini",
++    "gpt-5.4-nano",
++    "gpt-4.1",
++    "gpt-4.1-mini",
++    "gemini-2.5-pro",
++    "gemini-2.5-flash",
++    "gemini-2.5-flash-lite",
 +]
 +
 +

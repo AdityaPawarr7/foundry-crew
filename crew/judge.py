@@ -15,7 +15,7 @@ JUDGE_MODEL = "gpt-5.4"
 
 def judge(trace, repo, rec, ver, ad) -> dict:
     payload = {"repo": repo, "project_summary": rec.get("summary"), "stack": rec.get("stack"),
-               "adapter_notes": ad.get("notes"), "diff": ver["diff"]}
+               "adapter_notes": ad.get("notes"), "diff": ver["diff"][:40000]}
     try:
         r = llm.chat(JUDGE_MODEL, RUBRIC, json.dumps(payload, indent=1), max_tokens=800,
                      temperature=0)

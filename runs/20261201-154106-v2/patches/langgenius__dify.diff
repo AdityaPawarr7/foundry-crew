@@ -8,7 +8,45 @@
  .../model_providers/concentrate/llm/llm.py         | 48 ++++++++++++++++++++++
  8 files changed, 108 insertions(+)
 
-nment variable is always honoured at
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 00000000..89f0200a
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,6 @@
++# Concentrate LLM provider
++# Sign up at https://concentrate.ai to obtain an API key.
++# Base URL: https://api.concentrate.ai/v1  (OpenAI-compatible)
++# Supported model ids: auto, claude-sonnet-5-5, gpt-4.1, gemini-2.5-pro, etc.
++# See https://concentrate.ai/docs for the full model list.
++CONCENTRATE_API_KEY=your-concentrate-api-key-here
+diff --git a/api/core/model_runtime/model_providers/concentrate/__init__.py b/api/core/model_runtime/model_providers/concentrate/__init__.py
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/_assets/icon_l_en.png b/api/core/model_runtime/model_providers/concentrate/_assets/icon_l_en.png
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/_assets/icon_s_en.png b/api/core/model_runtime/model_providers/concentrate/_assets/icon_s_en.png
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/api/core/model_runtime/model_providers/concentrate/concentrate.py b/api/core/model_runtime/model_providers/concentrate/concentrate.py
+new file mode 100644
+index 00000000..542199cd
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/concentrate.py
+@@ -0,0 +1,14 @@
++"""Concentrate model provider entry-point."""
++from __future__ import annotations
++
++from core.model_runtime.model_providers.openai_api_compatible.openai_api_compatible import OAIAPICompatProvider
++
++
++class ConcentrateProvider(OAIAPICompatProvider):
++    """Provider shim for Concentrate (OpenAI-compatible gateway).
++
++    Credential injection (base URL and API key) is handled in
++    ConcentrateLargeLanguageModel._add_custom_parameters so that the
++    CONCENTRATE_API_KEY environment variable is always honoured at
 +    inference time without overriding validation behaviour.
 +    """
 diff --git a/api/core/model_runtime/model_providers/concentrate/concentrate.yaml b/api/core/model_runtime/model_providers/concentrate/concentrate.yaml

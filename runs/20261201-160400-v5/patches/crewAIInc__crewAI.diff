@@ -3,7 +3,13 @@
  .../src/crewai/llms/providers/openai/completion.py |  9 +++++++-
  3 files changed, 33 insertions(+), 2 deletions(-)
 
-EY=fake-azure-key
+diff --git a/.env.test b/.env.test
+index eda0fb4..9d92f52 100644
+--- a/.env.test
++++ b/.env.test
+@@ -14,6 +14,7 @@ ANTHROPIC_API_KEY=fake-anthropic-key
+ GEMINI_API_KEY=fake-gemini-key
+ AZURE_API_KEY=fake-azure-key
  OPENROUTER_API_KEY=fake-openrouter-key
 +CONCENTRATE_API_KEY=fake-concentrate-key
  

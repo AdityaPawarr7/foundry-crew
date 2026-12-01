@@ -3,7 +3,68 @@
  gpt_researcher/llm_provider/generic/base.py | 15 +++++
  3 files changed, 121 insertions(+)
 
-onnet-4-5` | Anthropic Claude Sonnet 4.5 |
+diff --git a/docs/docs/gpt-researcher/llms.md b/docs/docs/gpt-researcher/llms.md
+new file mode 100644
+index 0000000..0714cc7
+--- /dev/null
++++ b/docs/docs/gpt-researcher/llms.md
+@@ -0,0 +1,86 @@
++# LLM Providers
++
++GPT Researcher supports a wide range of LLM providers. The active provider and
++model are selected via the `FAST_LLM`, `SMART_LLM`, and `STRATEGIC_LLM`
++environment variables using the format `<provider>:<model>`.
++
++---
++
++## Concentrate
++
++[Concentrate](https://concentrate.ai) is an OpenAI-compatible LLM gateway that
++routes requests to the best available model across multiple providers (OpenAI,
++Anthropic, Google, and more).
++
++### Quick start
++
++```bash
++export CONCENTRATE_API_KEY="your-key-here"
++export FAST_LLM="concentrate:auto"
++export SMART_LLM="concentrate:gpt-5.4-pro"
++export STRATEGIC_LLM="concentrate:claude-sonnet-5"
++```
++
++Then run GPT Researcher as usual:
++
++```bash
++python cli.py --query "Your research question" --report_type research_report
++# or
++uvicorn backend.server.app:app --reload
++```
++
++### Environment variables
++
++| Variable | Required | Default | Description |
++|---|---|---|---|
++| `CONCENTRATE_API_KEY` | **Yes** | — | API key from [concentrate.ai](https://concentrate.ai) |
++| `CONCENTRATE_BASE_URL` | No | `https://api.concentrate.ai/v1` | Override the API endpoint (e.g. for a self-hosted proxy) |
++
++### Available models
++
++Use `GET https://api.concentrate.ai/v1/models` (with your Bearer token) to
++retrieve the full live list. The models below are a representative sample:
++
++| Model id | Notes |
++|---|---|
++| `auto` | Concentrate selects the best model automatically |
++| `gpt-5.4-pro` | OpenAI GPT-5.4 Pro |
++| `gpt-5.4` | OpenAI GPT-5.4 |
++| `gpt-5.4-mini` | OpenAI GPT-5.4 Mini |
++| `gpt-5.4-nano` | OpenAI GPT-5.4 Nano |
++| `gpt-4.1` | OpenAI GPT-4.1 |
++| `gpt-4.1-mini` | OpenAI GPT-4.1 Mini |
++| `claude-sonnet-5-5` | Anthropic Claude Sonnet 5.5 |
++| `claude-sonnet-5` | Anthropic Claude Sonnet 5 |
++| `claude-sonnet-4-6` | Anthropic Claude Sonnet 4.6 |
++| `claude-sonnet-4-5` | Anthropic Claude Sonnet 4.5 |
 +| `claude-haiku-5-5` | Anthropic Claude Haiku 5.5 |
 +| `claude-haiku-4-5` | Anthropic Claude Haiku 4.5 |
 +| `gemini-2.5-pro` | Google Gemini 2.5 Pro |

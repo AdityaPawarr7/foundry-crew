@@ -152,7 +152,7 @@ def reviewer(spec: Spec, trace: Trace, repo: str, rec: dict, ver: dict, rnd: int
              root: Path = None, plan=None) -> dict:
     payload = {"repo": repo, "recon": rec,
                "verifier": {k: v for k, v in ver.items() if k != "diff"},
-               "diff": ver["diff"]}
+               "diff": ver["diff"][:40000]}
     if spec.cfg.get("include_model_list"):
         payload["concentrate_models_sample"] = tools.concentrate_models()
     if plan:

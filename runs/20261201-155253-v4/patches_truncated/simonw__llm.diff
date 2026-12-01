@@ -1,0 +1,123 @@
+ llm/default_plugins/concentrate_models.py | 101 ++++++++++++++++++++++++++++++
+ llm/plugins.py                            |   1 +
+ 2 files changed, 102 insertions(+)
+
+diff --git a/llm/default_plugins/concentrate_models.py b/llm/default_plugins/concentrate_models.py
+new file mode 100644
+index 0000000..b70fd08
+--- /dev/null
++++ b/llm/default_plugins/concentrate_models.py
+@@ -0,0 +1,101 @@
++"""Default plugin registering Concentrate as a first-class LLM provider.
++
++Concentrate exposes an OpenAI-compatible API at https://api.concentrate.ai/v1.
++Authentication uses a Bearer token read from the 'concentrate' key store entry
++or the CONCENTRATE_API_KEY environment variable.
++
++To configure:
++    llm keys set concentrate
++    # paste your Concentrate API key at the prompt
++
++Alternatively, export CONCENTRATE_API_KEY=<your-key> before running llm.
++"""
++
++import llm
++from llm import hookimpl
++
++# Re-use the OpenAI-compatible Chat/AsyncChat classes from the sibling plugin.
++from llm.default_plugins.openai_models import Chat, AsyncChat
++
++CONCENTRATE_API_BASE = "https://api.concentrate.ai/v1"
++
++# Model IDs available on the Concentrate platform.
++# Source: GET https://api.concentrate.ai/v1/models
++CONCENTRATE_MODELS = [
++    "auto",
++    "claude-sonnet-5-5",
++    "claude-sonnet-5",
++    "claude-sonnet-4-6",
++    "claude-sonnet-4-5",
++    "claude-haiku-5-5",
++    "claude-haiku-4-5",
++    "gpt-5.4-pro",
++    "gpt-5.4",
++    "gpt-5.4-mini",
++    "gpt-5.4-nano",
++    "gpt-4.1",
++    "gpt-4.1-mini",
++    "gemini-2.5-pro",
++    "gemini-2.5-flash",
++    "gemini-2.5-flash-lite",
++]
++
++
++def _make_model(model_name, async_=False):
++    """Instantiate a Chat or AsyncChat model wired to the Concentrate endpoint."""
++    klass = AsyncChat if async_ else Chat
++    model_id = f"concentrate/{model_name}"
++    m = klass(
++        model_id=model_id,
++        model_name=model_name,
++        api_base=CONCENTRATE_API_BASE,
++        # vision=True is a safe default; Concentrate routes to the underlying
++        # provider which may or may not support it, but the flag only controls
++        # whether llm passes image attachments through.
++        vision=True,
++    )
++    # Use the 'concentrate' key store entry (set via `llm keys set concentrate`)
++    # or fall back to the CONCENTRATE_API_KEY environment variable.
++    # Setting both attributes prevents llm from ever falling back to OPENAI_API_KEY.
++    m.needs_key = "concentrate"
++    m.key_env_var = "CONCENTRATE_API_KEY"
++    return m
++
++
++@hookimpl
++def register_models(register):
++    """Register all Concentrate models with the llm model registry."""
++    for model_name in CONCENTRATE_MODELS:
++        sync_model = _make_model(model_name, async_=False)
++        async_model = _make_model(model_name, async_=True)
++        aliases = (f"concentrate-{model_name}",) if model_name != "auto" else ()
++        register(sync_model, async_model, aliases=aliases)
++
++
++@hookimpl
++def register_commands(cli):
++    """Register the 'concentrate' CLI command group."""
++    import click
++
++    @cli.group(name="concentrate")
++    def concentrate_():
++        """Commands for working with the Concentrate AI provider.
++
++        To set your API key run:
++
++            llm keys set concentrate
++
++        Or export CONCENTRATE_API_KEY before running llm.
++
++        Models are available under the 'concentrate/' prefix, e.g.:
++
++            llm -m concentrate/auto 'Hello'
++        """
++
++    @concentrate_.command(name="models")
++    def list_models():
++        """List available Concentrate model IDs."""
++        import click
++
++        for model_name in CONCENTRATE_MODELS:
++            click.echo(f"concentrate/{model_name}")
+diff --git a/llm/plugins.py b/llm/plugins.py
+index 49a134d..520e208 100644
+--- a/llm/plugins.py
++++ b/llm/plugins.py
+@@ -9,6 +9,7 @@ from . import hookspecs
+ 
+ DEFAULT_PLUGINS = (
+     "llm.default_plugins.openai_models",
++    "llm.default_plugins.concentrate_models",
+     "llm.default_plugins.default_tools",
+ )
+ 

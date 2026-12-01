@@ -4,7 +4,102 @@
  aider/models.py | 81 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  4 files changed, 97 insertions(+)
 
- if model.startswith("concentrate/"):
+diff --git a/aider/args.py b/aider/args.py
+index 5b3fdf0..2236d21 100644
+--- a/aider/args.py
++++ b/aider/args.py
+@@ -73,6 +73,10 @@ def get_parser(default_config_files, git_root):
+         "--anthropic-api-key",
+         help="Specify the Anthropic API key",
+     )
++    group.add_argument(
++        "--concentrate-api-key",
++        help="Specify the Concentrate API key",
++    )
+     group.add_argument(
+         "--openai-api-base",
+         help="Specify the api base url",
+diff --git a/aider/llm.py b/aider/llm.py
+index c57c274..b8ef279 100644
+--- a/aider/llm.py
++++ b/aider/llm.py
+@@ -13,6 +13,10 @@ os.environ["OR_SITE_URL"] = AIDER_SITE_URL
+ os.environ["OR_APP_NAME"] = AIDER_APP_NAME
+ os.environ["LITELLM_MODE"] = "PRODUCTION"
+ 
++# Concentrate AI provider base URL (can be overridden by env var before launch)
++CONCENTRATE_API_BASE = "https://api.concentrate.ai/v1"
++os.environ.setdefault("CONCENTRATE_API_BASE", CONCENTRATE_API_BASE)
++
+ # `import litellm` takes 1.5 seconds, defer it!
+ 
+ VERBOSE = False
+diff --git a/aider/main.py b/aider/main.py
+index afb3f83..393f681 100644
+--- a/aider/main.py
++++ b/aider/main.py
+@@ -612,6 +612,14 @@ def main(argv=None, input=None, output=None, force_git_root=None, return_coder=F
+     if args.anthropic_api_key:
+         os.environ["ANTHROPIC_API_KEY"] = args.anthropic_api_key
+ 
++    if args.concentrate_api_key:
++        os.environ["CONCENTRATE_API_KEY"] = args.concentrate_api_key
++
++    # Ensure Concentrate base URL is set so that models like concentrate/auto
++    # route to https://api.concentrate.ai/v1
++    if "CONCENTRATE_API_BASE" not in os.environ:
++        os.environ["CONCENTRATE_API_BASE"] = "https://api.concentrate.ai/v1"
++
+     if args.openai_api_key:
+         os.environ["OPENAI_API_KEY"] = args.openai_api_key
+ 
+diff --git a/aider/models.py b/aider/models.py
+index a6f4559..0433915 100644
+--- a/aider/models.py
++++ b/aider/models.py
+@@ -28,6 +28,27 @@ RETRY_TIMEOUT = 60
+ request_timeout = 600
+ 
+ DEFAULT_MODEL_NAME = "gpt-4o"
++
++# Concentrate AI models (https://api.concentrate.ai/v1)
++CONCENTRATE_MODELS = [
++    "auto",
++    "claude-sonnet-5-5",
++    "claude-sonnet-5",
++    "claude-sonnet-4-6",
++    "claude-sonnet-4-5",
++    "claude-haiku-5-5",
++    "claude-haiku-4-5",
++    "gpt-5.4-pro",
++    "gpt-5.4",
++    "gpt-5.4-mini",
++    "gpt-5.4-nano",
++    "gpt-4.1",
++    "gpt-4.1-mini",
++    "gemini-2.5-pro",
++    "gemini-2.5-flash",
++    "gemini-2.5-flash-lite",
++]
++CONCENTRATE_MODELS_FULL = [f"concentrate/{m}" for m in CONCENTRATE_MODELS]
+ ANTHROPIC_BETA_HEADER = "prompt-caching-2024-07-31,pdfs-2024-09-25"
+ 
+ OPENAI_MODELS = """
+@@ -108,6 +129,8 @@ MODEL_ALIASES = {
+     "35turbo": "gpt-3.5-turbo",
+     "35-turbo": "gpt-3.5-turbo",
+     "3": "gpt-3.5-turbo",
++    # Concentrate models
++    "concentrate": "concentrate/auto",
+     # Other models
+     "deepseek": "deepseek/deepseek-chat",
+     "flash": "gemini/gemini-flash-latest",
+@@ -225,6 +248,20 @@ class ModelInfoManager:
+         if data:
+             return data
+ 
++        # Concentrate AI: return a sensible default info dict for known models
++        if model.startswith("concentrate/"):
 +            short = model[len("concentrate/"):]
 +            if short in CONCENTRATE_MODELS or short == "auto":
 +                return {

@@ -1,0 +1,113 @@
+ llm/default_plugins/concentrate_models.py | 133 ++++++++++++++++++++++++++++++
+ llm/plugins.py                            |   1 +
+ 2 files changed, 134 insertions(+)
+
+ "gemini-2.5-flash-lite",
++]
++
++
++@hookimpl
++def register_models(register, model_aliases):
++    """Register Concentrate models as first-class llm providers.
++
++    The ``model_aliases`` parameter is accepted for hookspec compatibility
++    (pluggy matches by name) but is not used here; aliases can be added
++    via the ``aliases=`` kwarg to ``register()`` if needed in future.
++    """
++    # Deferred import: mirrors the pattern used elsewhere in default_plugins
++    # and avoids circular-import issues at module load time.
++    from llm.default_plugins.openai_models import AsyncChat, Chat
++
++    for model_name in CONCENTRATE_MODELS:
++        model_id = f"concentrate/{model_name}"
++
++        chat_model = Chat(
++            model_id=model_id,
++            model_name=model_name,
++            api_base=CONCENTRATE_API_BASE,
++        )
++        async_model = AsyncChat(
++            model_id=model_id,
++            model_name=model_name,
++            api_base=CONCENTRATE_API_BASE,
++        )
++
++        # Chat/AsyncChat deliberately clear needs_key and key_env_var when
++        # api_base is provided, to prevent the user's OpenAI key from being
++        # sent to arbitrary third-party endpoints.  We re-set them here so
++        # that llm knows to look up the 'concentrate' stored key (or fall
++        # back to the CONCENTRATE_API_KEY environment variable) instead of
++        # requiring no authentication at all.
++        for m in (chat_model, async_model):
++            m.needs_key = "concentrate"
++            m.key_env_var = "CONCENTRATE_API_KEY"
++
++        register(chat_model, async_model)
++
++
++@hookimpl
++def register_commands(cli):
++    @cli.group(name="concentrate")
++    def concentrate_group():
++        "Commands for working with the Concentrate AI API"
++
++    @concentrate_group.command(name="models")
++    def concentrate_models_cmd():
++        "List models available from the Concentrate API"
++        # httpx2 is imported here (deferred) to match the project pattern of
++        # avoiding import-time side effects for CLI-only code.
++        import httpx2
++
++        # Resolve the API key via the same mechanism llm uses for stored keys.
++        try:
++            key = llm.get_key("", "concentrate", "CONCENTRATE_API_KEY")
++        except Exception:
++            key = None
++
++        if not key:
++            raise click.ClickException(
++                "No Concentrate API key found. "
++                "Run 'llm keys set concentrate' or set the CONCENTRATE_API_KEY "
++                "environment variable."
++            )
++
++        url = f"{CONCENTRATE_API_BASE}/models"
++        try:
++            with httpx2.Client() as client:
++                response = client.get(
++                    url,
++                    headers={"Authorization": f"Bearer {key}"},
++                    timeout=30,
++                )
++            response.raise_for_status()
++        except httpx2.HTTPStatusError as exc:
++            raise click.ClickException(
++                f"Concentrate API returned {exc.response.status_code}: "
++                f"{exc.response.text}"
++            )
++        except httpx2.RequestError as exc:
++            raise click.ClickException(
++                f"Request to Concentrate API failed: {exc}"
++            )
++
++        data = response.json()
++        # The /v1/models response follows the OpenAI schema:
++        # {"object": "list", "data": [{"id": "...", ...}, ...]}
++        models = data.get("data", data) if isinstance(data, dict) else data
++        for model in models:
++            if isinstance(model, dict):
++                click.echo(model.get("id", model))
++            else:
++                click.echo(model)
+diff --git a/llm/plugins.py b/llm/plugins.py
+index 49a134d..520e208 100644
+--- a/llm/plugins.py
++++ b/llm/plugins.py
+@@ -9,6 +9,7 @@ from . import hookspecs
+ 
+ DEFAULT_PLUGINS = (
+     "llm.default_plugins.openai_models",
++    "llm.default_plugins.concentrate_models",
+     "llm.default_plugins.default_tools",
+ )
+ 

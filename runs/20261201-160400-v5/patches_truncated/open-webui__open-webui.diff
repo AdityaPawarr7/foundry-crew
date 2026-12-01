@@ -1,0 +1,84 @@
+ .env.example                         |  9 +++++++++
+ backend/open_webui/config.py         | 15 +++++++++++++++
+ backend/open_webui/routers/openai.py | 15 ++++++++++++++-
+ 3 files changed, 38 insertions(+), 1 deletion(-)
+
+diff --git a/.env.example b/.env.example
+index b0790e0..ffe1586 100644
+--- a/.env.example
++++ b/.env.example
+@@ -5,6 +5,15 @@ OLLAMA_BASE_URL='http://localhost:11434'
+ OPENAI_API_BASE_URL=''
+ OPENAI_API_KEY=''
+ 
++# Concentrate AI gateway (https://api.concentrate.ai)
++# Setting CONCENTRATE_API_KEY automatically registers Concentrate as an
++# OpenAI-compatible provider alongside any other configured providers.
++# Supported models include: auto, gpt-4.1, gpt-4.1-mini, gpt-5.4, gpt-5.4-mini,
++#   claude-sonnet-4-5, claude-haiku-4-5, gemini-2.5-pro, gemini-2.5-flash, and more.
++# Set ENABLE_CONCENTRATE_API=false to disable without removing the key.
++# CONCENTRATE_API_KEY=''
++# CONCENTRATE_API_BASE_URL='https://api.concentrate.ai/v1'  # optional override
++
+ # With WEBSOCKET_MANAGER=redis, room channels require PUBLISH, SUBSCRIBE and
+ # UNSUBSCRIBE/PING permissions plus channel ACLs &socketio and &socketio#*.
+ # Set false for shared-channel delivery. This must match on every instance;
+diff --git a/backend/open_webui/config.py b/backend/open_webui/config.py
+index 8374386..4db803a 100644
+--- a/backend/open_webui/config.py
++++ b/backend/open_webui/config.py
+@@ -352,6 +352,21 @@ except Exception:
+     pass
+ OPENAI_API_BASE_URL = 'https://api.openai.com/v1'
+ 
++# Concentrate AI – OpenAI-compatible gateway
++# When CONCENTRATE_API_KEY is set and ENABLE_CONCENTRATE_API is true (default),
++# Concentrate is automatically registered as an additional OpenAI-compatible
++# provider alongside any existing entries in OPENAI_API_BASE_URLS.
++ENABLE_CONCENTRATE_API = os.getenv('ENABLE_CONCENTRATE_API', 'True').lower() == 'true'
++CONCENTRATE_API_KEY = os.getenv('CONCENTRATE_API_KEY', '')
++CONCENTRATE_API_BASE_URL = os.getenv('CONCENTRATE_API_BASE_URL', 'https://api.concentrate.ai/v1')
++# Normalise trailing slash so the dedup check is reliable.
++if CONCENTRATE_API_BASE_URL.endswith('/'):
++    CONCENTRATE_API_BASE_URL = CONCENTRATE_API_BASE_URL[:-1]
++
++if ENABLE_CONCENTRATE_API and CONCENTRATE_API_KEY and CONCENTRATE_API_BASE_URL not in OPENAI_API_BASE_URLS:
++    OPENAI_API_BASE_URLS.append(CONCENTRATE_API_BASE_URL)
++    OPENAI_API_KEYS.append(CONCENTRATE_API_KEY)
++
+ 
+ # Models
+ 
+diff --git a/backend/open_webui/routers/openai.py b/backend/open_webui/routers/openai.py
+index 4811dba..cbad496 100644
+--- a/backend/open_webui/routers/openai.py
++++ b/backend/open_webui/routers/openai.py
+@@ -120,6 +120,11 @@ async def send_get_request(
+         return None
+ 
+ 
++def is_concentrate_url(url: str) -> bool:
++    """Return True when *url* points at the Concentrate AI gateway."""
++    return isinstance(url, str) and url.startswith('https://api.concentrate.ai')
++
++
+ async def get_models_request(
+     request: Request = None,
+     url=None,
+@@ -129,7 +134,15 @@ async def get_models_request(
+ ):
+     if is_anthropic_url(url):
+         return await get_anthropic_models(url, key, user=user)
+-    return await send_get_request(request, f'{url}/models', key, user=user, config=config)
++
++    response = await send_get_request(request, f'{url}/models', key, user=user, config=config)
++
++    # Tag every model returned by Concentrate so the UI can label them distinctly.
++    if is_concentrate_url(url) and isinstance(response, dict) and isinstance(response.get('data'), list):
++        for model in response['data']:
++            model.setdefault('provider', 'concentrate')
++
++    return response
+ 
+ 
+ def openai_reasoning_model_handler(payload):

@@ -3,7 +3,75 @@
  sgpt/handlers/handler.py | 16 +++++++++--
  3 files changed, 99 insertions(+), 3 deletions(-)
 
-PI_BASE_URL` is `default` (or unset),
+diff --git a/docs/concentrate.md b/docs/concentrate.md
+new file mode 100644
+index 0000000..af80222
+--- /dev/null
++++ b/docs/concentrate.md
+@@ -0,0 +1,70 @@
++# Using Concentrate with ShellGPT
++
++[Concentrate](https://concentrate.ai) is an OpenAI-compatible LLM gateway that lets you
++access many models (Claude, GPT, Gemini, and more) through a single API key.
++
++Base URL: `https://api.concentrate.ai/v1`
++
++## Quick start
++
++```bash
++export CONCENTRATE_API_KEY=sk-...   # your Concentrate key
++sgpt "explain recursion"
++```
++
++That's it — no other variables are required. `API_BASE_URL` is automatically set to
++`https://api.concentrate.ai/v1` and `DEFAULT_MODEL` defaults to `auto` (Concentrate's
++smart-routing model).
++
++## Choosing a model
++
++Pass `--model` or set `DEFAULT_MODEL` in `~/.config/shell_gpt/.sgptrc`:
++
++```bash
++# One-off
++CONCENTRATE_API_KEY=sk-... sgpt --model claude-sonnet-5-5 "explain recursion"
++
++# Persistent
++echo 'DEFAULT_MODEL=gemini-2.5-pro' >> ~/.config/shell_gpt/.sgptrc
++```
++
++Supported model IDs:
++
++| ID | Description |
++|---|---|
++| `auto` | Concentrate smart-routing (default) |
++| `claude-sonnet-5-5` | Anthropic Claude Sonnet 5.5 |
++| `claude-sonnet-5` | Anthropic Claude Sonnet 5 |
++| `claude-sonnet-4-6` | Anthropic Claude Sonnet 4.6 |
++| `claude-sonnet-4-5` | Anthropic Claude Sonnet 4.5 |
++| `claude-haiku-5-5` | Anthropic Claude Haiku 5.5 |
++| `claude-haiku-4-5` | Anthropic Claude Haiku 4.5 |
++| `gpt-5.4-pro` | OpenAI GPT-5.4 Pro |
++| `gpt-5.4` | OpenAI GPT-5.4 |
++| `gpt-5.4-mini` | OpenAI GPT-5.4 Mini |
++| `gpt-5.4-nano` | OpenAI GPT-5.4 Nano |
++| `gpt-4.1` | OpenAI GPT-4.1 |
++| `gpt-4.1-mini` | OpenAI GPT-4.1 Mini |
++| `gemini-2.5-pro` | Google Gemini 2.5 Pro |
++| `gemini-2.5-flash` | Google Gemini 2.5 Flash |
++| `gemini-2.5-flash-lite` | Google Gemini 2.5 Flash Lite |
++
++## Persistent configuration
++
++Add to `~/.config/shell_gpt/.sgptrc`:
++
++```
++CONCENTRATE_API_KEY=sk-...
++DEFAULT_MODEL=auto
++```
++
++## Precedence rules
++
++- If `CONCENTRATE_API_KEY` is set **and** `API_BASE_URL` is `default` (or unset),
 +  Concentrate is used automatically.
 +- If you also set `API_BASE_URL=https://api.concentrate.ai/v1` explicitly, that works too.
 +- If both `OPENAI_API_KEY` and `CONCENTRATE_API_KEY` are set, `CONCENTRATE_API_KEY`

@@ -18,9 +18,11 @@ SEAM_RE = re.compile(
     re.I)
 
 
-def sh(cmd: list[str], cwd: str | None = None, timeout: int = 120) -> tuple[int, str]:
+def sh(cmd: list[str], cwd: str | None = None, timeout: int = 120,
+       limit: int | None = 4000) -> tuple[int, str]:
     p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
-    return p.returncode, (p.stdout + p.stderr)[-4000:]
+    out = p.stdout + p.stderr
+    return p.returncode, out if limit is None else out[-limit:]
 
 
 # ---------- GitHub ----------
@@ -221,9 +223,11 @@ def syntax_check(root: Path, rel: str) -> tuple[bool, str]:
 
 def git_diff(root: Path) -> str:
     sh(["git", "add", "-A"], cwd=str(root))
-    _, out = sh(["git", "diff", "--cached", "--stat"], cwd=str(root))
-    _, full = sh(["git", "diff", "--cached"], cwd=str(root))
-    return out + "\n" + full[:12000]
+    # BUG FIXED after v5: sh() used to keep only the LAST 4000 chars, so stored patches (and the
+    # diffs the Reviewer and Judge read) were cut off for any patch over ~4 KB.
+    _, out = sh(["git", "diff", "--cached", "--stat"], cwd=str(root), limit=None)
+    _, full = sh(["git", "diff", "--cached", "--binary"], cwd=str(root), limit=None)
+    return out + "\n" + full
 
 
 def reset_repo(root: Path):

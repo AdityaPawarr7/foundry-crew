@@ -2,7 +2,18 @@
  llm/plugins.py                            |   1 +
  2 files changed, 122 insertions(+)
 
-click
+diff --git a/llm/default_plugins/concentrate_models.py b/llm/default_plugins/concentrate_models.py
+new file mode 100644
+index 0000000..cfccd7d
+--- /dev/null
++++ b/llm/default_plugins/concentrate_models.py
+@@ -0,0 +1,121 @@
++"""Concentrate AI provider plugin for llm.
++
++Registers models from https://api.concentrate.ai/v1 as first-class llm models.
++Set CONCENTRATE_API_KEY (or store via 'llm keys set concentrate') to use them.
++"""
++import click
 +import httpx2
 +
 +import llm

@@ -1,0 +1,1641 @@
+{
+ "meta": {
+  "kind": "rejudge",
+  "elapsed_s": 42.37
+ },
+ "repos": {},
+ "events": [
+  {
+   "t": 3.48,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "6.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2593,
+   "output_tokens": 125,
+   "latency_s": 2.25,
+   "data": {
+    "breakdown": {
+     "correctness": 2,
+     "minimality": 7,
+     "idiomatic": 4,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 8
+    },
+    "score": 6.0,
+    "comment": "It adds a named Concentrate provider with key handling and a CLI command, but the registered models appear to pass `concentrate/<name>` as the actual upstream model ID, which likely breaks requests unless the parent OpenAI classes remap it. The approach is somewhat non-idiomatic because it subclasses internal OpenAI plugin classes and duplicates client methods instead of following a clearer provider abstraction."
+   }
+  },
+  {
+   "t": 3.48,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "20261201-154104-v1: 8.7 -> 6.0 (4168 -> 5753 chars)"
+  },
+  {
+   "t": 4.14,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "6.8/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2039,
+   "output_tokens": 126,
+   "latency_s": 3.35,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 6,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 4
+    },
+    "score": 6.8,
+    "comment": "This likely works for the main OpenAI SDK path: it switches to the correct Concentrate base URL and uses a separate API key, but it is only a boolean override and not a true named provider integrated across provider selection surfaces. The change is fairly small and safe, though docs/config are limited to a new .env.example and it may not cover LiteLLM or broader project UX consistently."
+   }
+  },
+  {
+   "t": 4.14,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "20261201-154106-v2: 7.7 -> 6.8 (2899 -> 2899 chars)"
+  },
+  {
+   "t": 5.1,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "7.8/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1904,
+   "output_tokens": 134,
+   "latency_s": 2.67,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 6,
+     "safety": 9,
+     "first_class": 7
+    },
+    "score": 7.8,
+    "comment": "This likely works: it adds a named 'concentrate' provider on the generic provider path, uses the correct default base URL, and passes the API key/base URL into ChatOpenAI, which should use Bearer auth. However, the patch shown does not include docs/config surface updates for discoverability, and first-class support is only partial since it adds backend selection but no visible provider-specific settings/model list/UI/CLI integration."
+   }
+  },
+  {
+   "t": 5.1,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "20261201-154104-v1: 8.2 -> 7.8 (3024 -> 3024 chars)"
+  },
+  {
+   "t": 5.95,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "7.5/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1886,
+   "output_tokens": 126,
+   "latency_s": 2.86,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 6,
+     "safety": 9,
+     "first_class": 7
+    },
+    "score": 7.5,
+    "comment": "This likely works: it adds a dedicated Concentrate provider with its own API key env var and correct OpenAI-compatible base URL, but the patch shown does not prove the provider/model prefix is fully registered everywhere users discover/select providers. It is reasonably small and safe, though somewhat special-cased instead of reusing the existing OpenAI-compatible provider path and lacks visible docs/CLI/provider-list updates."
+   }
+  },
+  {
+   "t": 5.96,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "20261201-154106-v2: 7.7 -> 7.5 (2631 -> 2631 chars)"
+  },
+  {
+   "t": 6.22,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "8.3/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1849,
+   "output_tokens": 135,
+   "latency_s": 2.7,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 7,
+     "safety": 9,
+     "first_class": 9
+    },
+    "score": 8.3,
+    "comment": "This looks wired correctly as a first-class provider using the OpenAI-compatible Chat classes with the Concentrate base URL and a dedicated Bearer-key slot via CONCENTRATE_API_KEY/keys set concentrate. The main weakness is lack of docs/tests and some uncertainty around whether the listed model IDs are all real/current, but the integration pattern itself matches the project well."
+   }
+  },
+  {
+   "t": 6.22,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "20261201-154106-v2: 8.3 -> 8.3 (2324 -> 2324 chars)"
+  },
+  {
+   "t": 6.32,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "6.7/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3317,
+   "output_tokens": 148,
+   "latency_s": 2.16,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 7,
+     "idiomatic": 6,
+     "usability": 8,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 6.7,
+    "comment": "This should work for the normal openai-sdk path: it switches to https://api.concentrate.ai/v1 and passes the Concentrate key as the OpenAI client's api_key, which becomes Bearer auth, but it is only auto-detection layered onto the OpenAI provider and not integrated as a true named provider. The docs are clear, but the placeholder OPENAI_API_KEY hack and ad-hoc handler logic are somewhat non-idiomatic, and LiteLLM remains unsupported unless manually configured."
+   }
+  },
+  {
+   "t": 6.33,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "20261201-154108-v3: 6.7 -> 6.7 (4218 -> 6247 chars)"
+  },
+  {
+   "t": 6.65,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "4.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2415,
+   "output_tokens": 120,
+   "latency_s": 2.16,
+   "data": {
+    "breakdown": {
+     "correctness": 2,
+     "minimality": 7,
+     "idiomatic": 3,
+     "usability": 2,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 4.2,
+    "comment": "This adds helper files and model settings, but nothing in the shown patch wires them into aider\u2019s actual provider selection, CLI/config parsing, alias list, or litellm call path, so Concentrate likely would not work end-to-end. It is safe and fairly contained, but not first-class as submitted because the documented flags/settings are not implemented in the diff."
+   }
+  },
+  {
+   "t": 6.66,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "20261201-154104-v1: 4.0 -> 4.2 (3721 -> 3721 chars)"
+  },
+  {
+   "t": 8.55,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "8.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1525,
+   "output_tokens": 113,
+   "latency_s": 3.08,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 10,
+     "idiomatic": 8,
+     "usability": 6,
+     "safety": 9,
+     "first_class": 8
+    },
+    "score": 8.2,
+    "comment": "This adds Concentrate as a real named provider and routes through the existing generic provider path with the correct base URL and env-var-based key handling. It is minimal and safe, but usability is only moderate because the docs/config surface shown here is not part of the patch and there is no validation or discoverable model list in code."
+   }
+  },
+  {
+   "t": 8.55,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "20261201-154106-v2: 9.0 -> 8.2 (1131 -> 1131 chars)"
+  },
+  {
+   "t": 8.87,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "8.7/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2677,
+   "output_tokens": 138,
+   "latency_s": 2.64,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 8,
+     "usability": 9,
+     "safety": 9,
+     "first_class": 10
+    },
+    "score": 8.7,
+    "comment": "This is a solid first-class provider integration: it registers Concentrate-prefixed models on the existing OpenAI-compatible code path, uses the correct base URL, and restores provider-specific key lookup with Bearer auth. The main concern is reliance on a hardcoded model list and direct mutation of Chat/AsyncChat key fields, which may be somewhat brittle if upstream internals change."
+   }
+  },
+  {
+   "t": 8.87,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "20261201-154108-v3: 8.7 -> 8.7 (4168 -> 5414 chars)"
+  },
+  {
+   "t": 8.88,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "8.8/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2496,
+   "output_tokens": 121,
+   "latency_s": 2.66,
+   "data": {
+    "breakdown": {
+     "correctness": 9,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 8,
+     "safety": 10,
+     "first_class": 9
+    },
+    "score": 8.8,
+    "comment": "This looks correctly wired as a named provider with its own API key env var, default model, and OpenAI-compatible client pointed at https://api.concentrate.ai/v1. It is slightly less than perfect because it adds a special-case init path instead of reusing the existing OpenAI-compatible provider mechanism, and there are no docs/tests shown in the patch itself."
+   }
+  },
+  {
+   "t": 8.88,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "20261201-160400-v5: 8.8 -> 8.8 (3254 -> 3254 chars)"
+  },
+  {
+   "t": 8.98,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "7.3/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2139,
+   "output_tokens": 123,
+   "latency_s": 2.64,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 7,
+     "usability": 8,
+     "safety": 9,
+     "first_class": 3
+    },
+    "score": 7.3,
+    "comment": "This should work for the main non-LiteLLM OpenAI SDK path: it switches to Concentrate's base URL and uses the provided API key, which the SDK will send as a Bearer token. But Concentrate is only exposed as a boolean OpenAI-path override rather than a true named provider with integrated provider/model selection, and LiteLLM users are not covered."
+   }
+  },
+  {
+   "t": 8.98,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "20261201-155253-v4: 7.5 -> 7.3 (2131 -> 2131 chars)"
+  },
+  {
+   "t": 10.58,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "8.3/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3219,
+   "output_tokens": 124,
+   "latency_s": 2.0,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 8,
+     "usability": 8,
+     "safety": 9,
+     "first_class": 9
+    },
+    "score": 8.3,
+    "comment": "This looks wired correctly as a first-class provider via `concentrate:<model>`, using the right default base URL and passing the API key through LangChain/OpenAI-compatible auth. Main gaps are that docs may not be discoverable unless separately added to site nav, and correctness depends on this `GenericLLMProvider` path being the one used for the relevant LLM settings."
+   }
+  },
+  {
+   "t": 10.58,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "20261201-154108-v3: 8.2 -> 8.3 (4231 -> 6268 chars)"
+  },
+  {
+   "t": 10.77,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "7.8/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2492,
+   "output_tokens": 139,
+   "latency_s": 3.62,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 8,
+     "safety": 9,
+     "first_class": 7
+    },
+    "score": 7.8,
+    "comment": "This should work for `concentrate/<model>` names by registering them as OpenAI-compatible LiteLLM models at `https://api.concentrate.ai/v1` with the provided key, though it relies on runtime model registration rather than deeper provider integration. The change is reasonably small and usable, but adding a whole new `.env.example` file is a bit non-minimal and Concentrate is not fully first-class in the broader provider/settings surface."
+   }
+  },
+  {
+   "t": 10.78,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "20261201-154106-v2: 7.5 -> 7.8 (3827 -> 3827 chars)"
+  },
+  {
+   "t": 11.64,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "7.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1794,
+   "output_tokens": 120,
+   "latency_s": 2.63,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 7,
+     "usability": 7,
+     "safety": 9,
+     "first_class": 3
+    },
+    "score": 7.2,
+    "comment": "This should work for the normal OpenAI SDK path: it switches to https://api.concentrate.ai/v1 with a separate key when USE_CONCENTRATE=true and leaves the default path unchanged. But Concentrate is only exposed as a boolean override on the OpenAI provider, not as a true first-class selectable provider with its own provider list/settings/model metadata."
+   }
+  },
+  {
+   "t": 11.64,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "20261201-160400-v5: 7.3 -> 7.2 (2034 -> 2034 chars)"
+  },
+  {
+   "t": 11.76,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "8.7/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2210,
+   "output_tokens": 132,
+   "latency_s": 2.85,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 8,
+     "usability": 9,
+     "safety": 9,
+     "first_class": 10
+    },
+    "score": 8.7,
+    "comment": "This looks like a real first-class provider integration: it registers named Concentrate models, uses the Concentrate base URL, and sets a provider-specific key name/env var so it should route correctly without affecting OpenAI. The main caveat is that correctness depends on the reused OpenAI Chat classes honoring per-instance api_base/key_env_var exactly as assumed, and the hardcoded model list may drift from Concentrate's live catalog."
+   }
+  },
+  {
+   "t": 11.76,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "20261201-155253-v4: 8.7 -> 8.7 (4000 -> 4000 chars)"
+  },
+  {
+   "t": 12.09,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "5.8/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2049,
+   "output_tokens": 134,
+   "latency_s": 3.15,
+   "data": {
+    "breakdown": {
+     "correctness": 3,
+     "minimality": 8,
+     "idiomatic": 5,
+     "usability": 4,
+     "safety": 9,
+     "first_class": 6
+    },
+    "score": 5.8,
+    "comment": "This adds a named provider, default model, API key env var, and the correct Concentrate base URL, but the diff shown does not actually wire `_get_provider_base_url` into the OpenAI client initialization path, so routing may still never happen. It is reasonably small and safe, but usability is limited by lack of docs/provider-list updates and first-class support is only partial unless the init path already consults the new map."
+   }
+  },
+  {
+   "t": 12.1,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "gptme/gptme",
+   "round": null,
+   "summary": "20261201-160403-v2: 5.5 -> 5.8 (2136 -> 2136 chars)"
+  },
+  {
+   "t": 12.93,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "4.8/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3742,
+   "output_tokens": 117,
+   "latency_s": 1.97,
+   "data": {
+    "breakdown": {
+     "correctness": 2,
+     "minimality": 6,
+     "idiomatic": 4,
+     "usability": 3,
+     "safety": 8,
+     "first_class": 6
+    },
+    "score": 4.8,
+    "comment": "This adds model names/settings, but it does not show the new provider being registered into the actual LiteLLM call path, and the CLI/config wiring is incomplete because args.py was not patched. It is somewhat first-class via dedicated model prefixes and env vars, but not fully selectable/documented in-project and may not actually route requests to Concentrate."
+   }
+  },
+  {
+   "t": 12.93,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "20261201-154108-v3: 5.5 -> 4.8 (4321 -> 7210 chars)"
+  },
+  {
+   "t": 13.47,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "7.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1591,
+   "output_tokens": 123,
+   "latency_s": 1.8,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 7,
+     "usability": 7,
+     "safety": 9,
+     "first_class": 3
+    },
+    "score": 7.2,
+    "comment": "This likely works by swapping the OpenAI-compatible client to Concentrate when CONCENTRATE_API_KEY is set, with the right default base URL and auth path, but it is not a true named provider and relies on users supplying a valid model manually. The change is small and low-risk, though discoverability is limited because it doesn't add Concentrate to any explicit provider selection surface."
+   }
+  },
+  {
+   "t": 13.47,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "TheR1D/shell_gpt",
+   "round": null,
+   "summary": "20261201-160403-v2: 6.8 -> 7.2 (2018 -> 2018 chars)"
+  },
+  {
+   "t": 14.19,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "8.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3544,
+   "output_tokens": 112,
+   "latency_s": 1.91,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 8,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 9
+    },
+    "score": 8.0,
+    "comment": "This is a real first-class provider wired through Dify\u2019s provider registry, with the correct Concentrate base URL and Bearer auth inherited from the OpenAI-compatible implementation. Main concerns are that it advertises text-embedding without any embedding implementation shown, and the provider-level validation oddly treats 404 from /models as acceptable."
+   }
+  },
+  {
+   "t": 14.19,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "20261201-154104-v1: 8.3 -> 8.0 (4644 -> 8151 chars)"
+  },
+  {
+   "t": 14.39,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "8.3/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1954,
+   "output_tokens": 138,
+   "latency_s": 3.63,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 8,
+     "safety": 9,
+     "first_class": 8
+    },
+    "score": 8.3,
+    "comment": "This looks like it would work: it adds a named `concentrate` provider on the generic provider path, uses the correct default base URL, and passes the API key through LangChain's OpenAI-compatible client. It is small and documented, though the example summary mentions `concentrate:gpt-4.1` parsing behavior that is not shown in this diff, so full end-to-end usability depends on existing provider:model selection already working."
+   }
+  },
+  {
+   "t": 14.39,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "20261201-155253-v4: 9.2 -> 8.3 (2459 -> 2459 chars)"
+  },
+  {
+   "t": 14.55,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "8.7/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2789,
+   "output_tokens": 118,
+   "latency_s": 2.76,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 8,
+     "usability": 9,
+     "safety": 9,
+     "first_class": 10
+    },
+    "score": 8.7,
+    "comment": "This is a solid first-class provider integration: it registers named Concentrate models, uses the correct base URL, and configures key lookup via a dedicated key slot/env var while leaving OpenAI defaults untouched. The main risk is correctness drift from the hardcoded model list and reliance on OpenAI Chat internals accepting the overridden key/env attributes exactly as intended."
+   }
+  },
+  {
+   "t": 14.55,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "20261201-160400-v5: 5.3 -> 8.7 (4168 -> 4610 chars)"
+  },
+  {
+   "t": 15.03,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "6.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3865,
+   "output_tokens": 118,
+   "latency_s": 2.07,
+   "data": {
+    "breakdown": {
+     "correctness": 4,
+     "minimality": 6,
+     "idiomatic": 5,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 6
+    },
+    "score": 6.0,
+    "comment": "This likely routes requests if litellm honors per-call api_base/api_key for openai/*, but the environment validation path appears broken because `_concentrate_original_name` is never set, and the provider is implemented as an OpenAI rewrite rather than a true native provider. Usability is decent via CLI/env/docs and existing providers should remain unaffected."
+   }
+  },
+  {
+   "t": 15.03,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "20261201-155253-v4: 5.3 -> 6.0 (4197 -> 7288 chars)"
+  },
+  {
+   "t": 16.74,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "8.7/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2206,
+   "output_tokens": 126,
+   "latency_s": 2.17,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 8,
+     "safety": 9,
+     "first_class": 10
+    },
+    "score": 8.7,
+    "comment": "This looks like a real first-class provider: it registers named Concentrate models on the normal model path, hardcodes the correct base URL, and uses a dedicated key name/env var instead of OPENAI_API_KEY. The main risk is whether the chosen model list and aliases exactly match Concentrate\u2019s live catalog and the OpenAI plugin\u2019s Chat/AsyncChat classes fully honor the overridden key fields."
+   }
+  },
+  {
+   "t": 16.75,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "simonw/llm",
+   "round": null,
+   "summary": "20261201-160403-v2: 8.3 -> 8.7 (3174 -> 3174 chars)"
+  },
+  {
+   "t": 17.12,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "5.7/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1876,
+   "output_tokens": 116,
+   "latency_s": 3.49,
+   "data": {
+    "breakdown": {
+     "correctness": 6,
+     "minimality": 7,
+     "idiomatic": 4,
+     "usability": 6,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 5.7,
+    "comment": "This likely works only if the project already supports arbitrary provider configs loaded from YAML; the added constants in store.go are not wired into any visible provider registry or defaults path, so Concentrate does not appear truly first-class. Docs/sample config are helpful, but the change is mostly a config-template/OpenAI-compatible override rather than a named integrated provider."
+   }
+  },
+  {
+   "t": 17.13,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "20261201-154106-v2: 4.8 -> 5.7 (2601 -> 2601 chars)"
+  },
+  {
+   "t": 17.14,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "8.5/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2275,
+   "output_tokens": 126,
+   "latency_s": 2.72,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 8,
+     "safety": 9,
+     "first_class": 9
+    },
+    "score": 8.5,
+    "comment": "This is a small, idiomatic first-class provider addition: it registers `concentrate`, wires it through the generic provider factory, uses the correct default base URL, and reads a dedicated API key env var. The main gap is lack of stronger validation/tests/docs beyond `.env.example`, but it should work for OpenAI-compatible Bearer-auth routing as implemented by `ChatOpenAI`."
+   }
+  },
+  {
+   "t": 17.14,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "20261201-160400-v5: 8.5 -> 8.5 (2421 -> 2421 chars)"
+  },
+  {
+   "t": 17.39,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "5.8/10",
+   "model": "gpt-5.4",
+   "input_tokens": 4031,
+   "output_tokens": 136,
+   "latency_s": 2.33,
+   "data": {
+    "breakdown": {
+     "correctness": 3,
+     "minimality": 6,
+     "idiomatic": 5,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 6
+    },
+    "score": 5.8,
+    "comment": "This adds a named Concentrate model prefix, CLI/env knobs, and model listings, but the actual routing is shaky because LiteLLM is only minimally poked and only `concentrate/auto` is registered while the rest rely on undocumented custom-provider behavior. Usability is decent, but this is not a robust first-class provider integration and may fail to send `concentrate/*` requests to the Concentrate base URL in practice."
+   }
+  },
+  {
+   "t": 17.4,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "20261201-160400-v5: 6.0 -> 5.8 (4236 -> 6844 chars)"
+  },
+  {
+   "t": 18.25,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "5.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3115,
+   "output_tokens": 143,
+   "latency_s": 3.57,
+   "data": {
+    "breakdown": {
+     "correctness": 4,
+     "minimality": 3,
+     "idiomatic": 5,
+     "usability": 4,
+     "safety": 6,
+     "first_class": 8
+    },
+    "score": 5.0,
+    "comment": "This is close to a first-class provider, but correctness is undermined because it adds a new top-level .env.example file instead of updating the project's existing env/config path, and the credential schema marks api_key as required while the docs claim it can be left blank for env-var fallback. It likely routes requests via the OpenAI-compatible base class, but the model examples/docs are inconsistent and there is no evidence the provider is fully registered in the exact discovery path Dify uses."
+   }
+  },
+  {
+   "t": 18.25,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "20261201-154106-v2: 7.5 -> 5.0 (4547 -> 6406 chars)"
+  },
+  {
+   "t": 19.06,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "6.5/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2073,
+   "output_tokens": 135,
+   "latency_s": 2.16,
+   "data": {
+    "breakdown": {
+     "correctness": 7,
+     "minimality": 8,
+     "idiomatic": 6,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 6.5,
+    "comment": "This likely works by auto-inserting Concentrate into the existing OpenAI-compatible provider list with the correct default base URL and key wiring, but it is not a true first-class provider and depends on OpenAI-path assumptions. The change is fairly small and safe, though the .env example has a suspicious stray quote/comment typo and the UX is only semi-obvious because selection happens indirectly via OpenAI connections rather than a named Concentrate provider."
+   }
+  },
+  {
+   "t": 19.06,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "20261201-154106-v2: 6.7 -> 6.5 (3187 -> 3187 chars)"
+  },
+  {
+   "t": 19.21,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "7.8/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1515,
+   "output_tokens": 120,
+   "latency_s": 2.03,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 10,
+     "idiomatic": 8,
+     "usability": 5,
+     "safety": 9,
+     "first_class": 7
+    },
+    "score": 7.8,
+    "comment": "This should work for `concentrate:<model>` through the generic provider path, using the correct base URL and API key field that LangChain/OpenAI-style clients send as Bearer auth. But it is only partially first-class: there are no docs/config/schema updates or explicit model/credential surfacing beyond adding a provider name and env var expectation in code."
+   }
+  },
+  {
+   "t": 19.22,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "assafelovic/gpt-researcher",
+   "round": null,
+   "summary": "20261201-160403-v2: 8.5 -> 7.8 (1131 -> 1131 chars)"
+  },
+  {
+   "t": 19.31,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "8.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3898,
+   "output_tokens": 112,
+   "latency_s": 2.14,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 7,
+     "idiomatic": 8,
+     "usability": 9,
+     "safety": 9,
+     "first_class": 8
+    },
+    "score": 8.2,
+    "comment": "This looks like it would work: it adds a named concentrate provider with the correct base URL, Bearer auth, default model, and selection via CHATGPT_PROVIDER or config name. It loses a couple points because provider selection was refactored more broadly than strictly necessary and the claimed model list/docs are not enforced in code."
+   }
+  },
+  {
+   "t": 19.31,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "20261201-154108-v3: 8.0 -> 8.2 (4257 -> 8386 chars)"
+  },
+  {
+   "t": 21.34,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "8.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2698,
+   "output_tokens": 131,
+   "latency_s": 2.21,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 8,
+     "usability": 9,
+     "safety": 9,
+     "first_class": 7
+    },
+    "score": 8.2,
+    "comment": "This should work by registering Concentrate as another OpenAI-compatible backend with the correct default base URL and existing Bearer auth flow, though it relies on the generic OpenAI path rather than adding a deeper dedicated provider implementation. The change is small and well documented, but 'first-class' is only partial since it is essentially injected into the OpenAI-compatible provider list via env vars/config rather than a fully separate provider surface."
+   }
+  },
+  {
+   "t": 21.34,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "20261201-154108-v3: 8.0 -> 8.2 (4200 -> 5019 chars)"
+  },
+  {
+   "t": 21.6,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "5.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3241,
+   "output_tokens": 124,
+   "latency_s": 2.26,
+   "data": {
+    "breakdown": {
+     "correctness": 4,
+     "minimality": 6,
+     "idiomatic": 5,
+     "usability": 4,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 5.0,
+    "comment": "It adds workable Concentrate defaults (base URL, Bearer auth, model=auto) when `name: concentrate` is present, but it does not clearly wire Concentrate in as a fully named provider with its own selectable provider list/model catalog and the claimed env-only flow looks unreliable. Existing providers should mostly remain unaffected, though the new provider-default switching logic is broader than necessary."
+   }
+  },
+  {
+   "t": 21.6,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "20261201-155253-v4: 5.5 -> 5.0 (4191 -> 6178 chars)"
+  },
+  {
+   "t": 21.83,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "6.8/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2719,
+   "output_tokens": 148,
+   "latency_s": 4.39,
+   "data": {
+    "breakdown": {
+     "correctness": 6,
+     "minimality": 7,
+     "idiomatic": 6,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 7
+    },
+    "score": 6.8,
+    "comment": "This likely works for `concentrate/...` models by sending per-call `api_base` and `api_key` to LiteLLM, but it appears to ignore the new `--concentrate-api-key` CLI arg because the model setup only reads `CONCENTRATE_API_KEY` from the environment. It is reasonably isolated and documented, but Concentrate is only partially first-class since it is added via model-prefix handling rather than a fuller provider integration with dedicated model metadata/settings throughout the app."
+   }
+  },
+  {
+   "t": 21.83,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "Aider-AI/aider",
+   "round": null,
+   "summary": "20261201-160403-v2: 5.5 -> 6.8 (4210 -> 4932 chars)"
+  },
+  {
+   "t": 21.94,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "6.7/10",
+   "model": "gpt-5.4",
+   "input_tokens": 4550,
+   "output_tokens": 127,
+   "latency_s": 3.48,
+   "data": {
+    "breakdown": {
+     "correctness": 4,
+     "minimality": 7,
+     "idiomatic": 5,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 9
+    },
+    "score": 6.7,
+    "comment": "This is a real first-class provider addition with the right default base URL and Bearer auth intent, but correctness is shaky because it relies on undocumented parent-class hooks/import paths and only ships a single model YAML while claiming customizable-model support. It\u2019s usable and mostly additive, but not clearly aligned with Dify\u2019s established provider schema/registration conventions enough to be confident it will work end-to-end unchanged."
+   }
+  },
+  {
+   "t": 21.94,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "20261201-154108-v3: 6.3 -> 6.7 (4549 -> 9384 chars)"
+  },
+  {
+   "t": 23.78,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "7.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3249,
+   "output_tokens": 137,
+   "latency_s": 2.15,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 7,
+     "idiomatic": 7,
+     "usability": 8,
+     "safety": 9,
+     "first_class": 4
+    },
+    "score": 7.2,
+    "comment": "This should work via a dedicated config preset: it uses the correct Concentrate base URL and Bearer auth, and `name: concentrate` should map to `CONCENTRATE_API_KEY`, but it is not wired in as a built-in selectable provider and relies on manually copying a config file. The added `ReadConcentrateDefaults()` looks unused in the shown patch, so this is only partially first-class and slightly more than the minimum change."
+   }
+  },
+  {
+   "t": 23.78,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "20261201-160400-v5: 7.5 -> 7.2 (4194 -> 5555 chars)"
+  },
+  {
+   "t": 23.8,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "7.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1684,
+   "output_tokens": 115,
+   "latency_s": 2.38,
+   "data": {
+    "breakdown": {
+     "correctness": 7,
+     "minimality": 9,
+     "idiomatic": 7,
+     "usability": 8,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 7.0,
+    "comment": "This likely works by appending Concentrate as another OpenAI-compatible endpoint with its own key and the correct default base URL, but it is not a true named provider and relies on the existing OpenAI-compatible path. The change is small and documented, though the model examples/docs appear a bit inconsistent and there is no dedicated provider selection surface."
+   }
+  },
+  {
+   "t": 23.81,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "20261201-155253-v4: 7.3 -> 7.0 (2214 -> 2214 chars)"
+  },
+  {
+   "t": 24.24,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "5.5/10",
+   "model": "gpt-5.4",
+   "input_tokens": 6015,
+   "output_tokens": 134,
+   "latency_s": 2.74,
+   "data": {
+    "breakdown": {
+     "correctness": 4,
+     "minimality": 6,
+     "idiomatic": 5,
+     "usability": 6,
+     "safety": 5,
+     "first_class": 7
+    },
+    "score": 5.5,
+    "comment": "This adds a named Concentrate provider with the right base URL and env var, but correctness is doubtful because the patch only adds new files and server wiring without showing the factory/config registry changes needed for provider='concentrate' to instantiate ConcentrateLLM. It also weakens safety/usability by rewriting .env.example defaults in unrelated ways and by making the server default to Concentrate while the bundled embedder still requires OpenAI."
+   }
+  },
+  {
+   "t": 24.24,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "20261201-154106-v2: 7.8 -> 5.5 (4341 -> 13955 chars)"
+  },
+  {
+   "t": 25.2,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "6.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 9716,
+   "output_tokens": 112,
+   "latency_s": 3.05,
+   "data": {
+    "breakdown": {
+     "correctness": 4,
+     "minimality": 6,
+     "idiomatic": 5,
+     "usability": 5,
+     "safety": 8,
+     "first_class": 8
+    },
+    "score": 6.0,
+    "comment": "This is close to a first-class provider, but correctness is shaky because the provider discovery path may be wrong, the YAML uses a likely-invalid `configuratemethods` key, and requiring a credential while claiming env-var fallback may block setup. It\u2019s otherwise reasonably isolated and safe, with no impact on existing providers."
+   }
+  },
+  {
+   "t": 25.2,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "20261201-160400-v5: 6.0 -> 6.0 (5471 -> 20659 chars)"
+  },
+  {
+   "t": 26.13,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "6.7/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2406,
+   "output_tokens": 138,
+   "latency_s": 2.24,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 6,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 6.7,
+    "comment": "This should work by auto-injecting Concentrate as another OpenAI-compatible base URL with its API key, so requests and model fetches should route correctly to https://api.concentrate.ai/v1 using Bearer auth via the existing OpenAI path. But it is not truly first-class\u2014it's an OpenAI override/injection rather than a selectable provider with dedicated settings/UI\u2014and the extra provider-tagging tweak is only partially aligned with that pattern."
+   }
+  },
+  {
+   "t": 26.14,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "20261201-160400-v5: 6.5 -> 6.7 (3670 -> 3670 chars)"
+  },
+  {
+   "t": 26.16,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "7.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2402,
+   "output_tokens": 142,
+   "latency_s": 2.34,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 7,
+     "idiomatic": 6,
+     "usability": 7,
+     "safety": 9,
+     "first_class": 6
+    },
+    "score": 7.2,
+    "comment": "This likely works for routing requests to Concentrate when name=concentrate is set, with the right base URL and Bearer auth defaults, but it relies on a special-case in NewManager rather than integrating Concentrate into the broader provider selection surface. Usability is decent via config plus env var, though it lacks stronger first-class exposure such as provider lists/CLI/docs integration and may duplicate /v1 in endpoint construction depending on how URL+paths are joined elsewhere."
+   }
+  },
+  {
+   "t": 26.16,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "kardolus/chatgpt-cli",
+   "round": null,
+   "summary": "20261201-160403-v2: 7.5 -> 7.2 (4212 -> 4742 chars)"
+  },
+  {
+   "t": 27.18,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "6.3/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3691,
+   "output_tokens": 128,
+   "latency_s": 2.54,
+   "data": {
+    "breakdown": {
+     "correctness": 6,
+     "minimality": 8,
+     "idiomatic": 6,
+     "usability": 7,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 6.3,
+    "comment": "This likely works for default server startup by sending the Concentrate key through the existing OpenAI client with the correct base URL, but it is not truly wired as a distinct provider and the advertised `provider: \"concentrate\"` path appears misleading because the runtime still uses `openai`. The change is fairly small and documented, but first-class support is weak and embeddings/default-key interactions remain awkward."
+   }
+  },
+  {
+   "t": 27.18,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "20261201-154108-v3: 6.0 -> 6.3 (4177 -> 6056 chars)"
+  },
+  {
+   "t": 29.74,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "7.5/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2930,
+   "output_tokens": 144,
+   "latency_s": 2.76,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 6,
+     "safety": 8,
+     "first_class": 8
+    },
+    "score": 7.5,
+    "comment": "This looks plausibly functional: it adds a named provider, routes `concentrate/...` models to a dedicated wrapper, sets the correct base URL, and sources a dedicated API key env var for Bearer auth via the inherited OpenAI-compatible path. However, usability is only moderate because the patch itself adds no docs/config surface beyond code comments, and correctness depends on CrewAI's existing OpenAICompletion behavior honoring `custom_openai`/`api_base` exactly as assumed."
+   }
+  },
+  {
+   "t": 29.74,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "20261201-154106-v2: 7.5 -> 7.5 (4237 -> 4572 chars)"
+  },
+  {
+   "t": 29.78,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "5.5/10",
+   "model": "gpt-5.4",
+   "input_tokens": 4513,
+   "output_tokens": 120,
+   "latency_s": 2.57,
+   "data": {
+    "breakdown": {
+     "correctness": 3,
+     "minimality": 7,
+     "idiomatic": 5,
+     "usability": 6,
+     "safety": 8,
+     "first_class": 4
+    },
+    "score": 5.5,
+    "comment": "This adds a plausible Concentrate config/client and exposes it in the server provider list, but the patch as shown does not wire provider='concentrate' into the actual LLM factory/registry, so it likely will not work end-to-end. It is reasonably safe and mostly minimal, but only partially first-class unless the missing provider mapping files were also updated."
+   }
+  },
+  {
+   "t": 29.78,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "20261201-155253-v4: 5.5 -> 5.5 (4245 -> 10624 chars)"
+  },
+  {
+   "t": 31.19,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "6.5/10",
+   "model": "gpt-5.4",
+   "input_tokens": 1497,
+   "output_tokens": 121,
+   "latency_s": 4.99,
+   "data": {
+    "breakdown": {
+     "correctness": 7,
+     "minimality": 9,
+     "idiomatic": 7,
+     "usability": 5,
+     "safety": 8,
+     "first_class": 3
+    },
+    "score": 6.5,
+    "comment": "This likely works on first run by adding Concentrate as another OpenAI-compatible endpoint with the right default base URL and key path, but it is not a true named provider and relies on DB seeding behavior that won\u2019t update existing installs automatically. The change is small and low-risk, but discoverability is weak and model selection/docs are not encoded in the product itself."
+   }
+  },
+  {
+   "t": 31.19,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "open-webui/open-webui",
+   "round": null,
+   "summary": "20261201-160403-v2: 6.2 -> 6.5 (885 -> 885 chars)"
+  },
+  {
+   "t": 32.38,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "5.2/10",
+   "model": "gpt-5.4",
+   "input_tokens": 4074,
+   "output_tokens": 127,
+   "latency_s": 2.53,
+   "data": {
+    "breakdown": {
+     "correctness": 2,
+     "minimality": 6,
+     "idiomatic": 6,
+     "usability": 5,
+     "safety": 8,
+     "first_class": 4
+    },
+    "score": 5.2,
+    "comment": "This adds a plausible OpenAI-compatible config/class and exposes \"concentrate\" in the server provider list, but by the patch's own notes it does not register the provider in the actual LLM factory/dispatch path, so selecting it would likely fail. It is reasonably safe and mostly aligned with existing patterns, but not fully first-class or actually usable end-to-end without the missing manual wiring."
+   }
+  },
+  {
+   "t": 32.38,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "20261201-160400-v5: 5.3 -> 5.2 (4244 -> 8412 chars)"
+  },
+  {
+   "t": 32.76,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "7.5/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3627,
+   "output_tokens": 127,
+   "latency_s": 2.64,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 7,
+     "safety": 9,
+     "first_class": 6
+    },
+    "score": 7.5,
+    "comment": "This likely works: it adds a selectable `concentrate` provider, uses the correct default base URL, and pulls `CONCENTRATE_API_KEY` instead of `OPENAI_API_KEY` while routing through the OpenAI-compatible path. It is not fully first-class because there is no real provider registry/class wiring or model constants/docs integration, so support is partly implicit and discoverability remains limited."
+   }
+  },
+  {
+   "t": 32.76,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "20261201-154108-v3: 6.5 -> 7.5 (4332 -> 6173 chars)"
+  },
+  {
+   "t": 33.79,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "8.3/10",
+   "model": "gpt-5.4",
+   "input_tokens": 9296,
+   "output_tokens": 136,
+   "latency_s": 8.37,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 7,
+     "idiomatic": 8,
+     "usability": 8,
+     "safety": 9,
+     "first_class": 10
+    },
+    "score": 8.3,
+    "comment": "This adds a real first-class Concentrate provider with the correct base URL, env/UI credential handling, and model definitions, and it should route calls through the existing OpenAI-compatible path with Bearer auth inherited from the base class. The main concerns are that `.env.example` is added as a new file rather than edited in place and the env-var fallback may not satisfy every Dify credential-storage flow despite the provider code trying to support it."
+   }
+  },
+  {
+   "t": 33.79,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "langgenius/dify",
+   "round": null,
+   "summary": "20261201-160403-v2: 8.3 -> 8.3 (5583 -> 23824 chars)"
+  },
+  {
+   "t": 35.25,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "8.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2773,
+   "output_tokens": 127,
+   "latency_s": 2.11,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 9,
+     "idiomatic": 8,
+     "usability": 6,
+     "safety": 9,
+     "first_class": 8
+    },
+    "score": 8.0,
+    "comment": "This looks plausibly functional: `concentrate/...` is recognized as a provider, routed through the OpenAI-compatible path, uses `CONCENTRATE_API_KEY`, and defaults to the correct base URL. The main gap is usability/docs in-tree\u2014there\u2019s no visible user-facing documentation or tests here, and the added model list is not clearly wired into validation or settings surfaces beyond provider recognition."
+   }
+  },
+  {
+   "t": 35.25,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "20261201-155253-v4: 8.2 -> 8.0 (4095 -> 4095 chars)"
+  },
+  {
+   "t": 35.39,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "4.3/10",
+   "model": "gpt-5.4",
+   "input_tokens": 3495,
+   "output_tokens": 141,
+   "latency_s": 2.98,
+   "data": {
+    "breakdown": {
+     "correctness": 3,
+     "minimality": 5,
+     "idiomatic": 3,
+     "usability": 4,
+     "safety": 7,
+     "first_class": 4
+    },
+    "score": 4.3,
+    "comment": "This adds a Concentrate config and client with the right default base URL and env var, but the shown diff does not actually wire provider selection into Mem0\u2019s real factory/config path, so it\u2019s doubtful that setting provider=\"concentrate\" will work end-to-end. It is also not clearly first-class because the registry hook is oddly placed in openai.py and no evidence is shown of updates to the central provider list, schemas, or docs in-repo."
+   }
+  },
+  {
+   "t": 35.4,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "mem0ai/mem0",
+   "round": null,
+   "summary": "20261201-160403-v2: 3.7 -> 4.3 (4247 -> 7445 chars)"
+  },
+  {
+   "t": 38.95,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "7.7/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2927,
+   "output_tokens": 115,
+   "latency_s": 3.33,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 6,
+     "safety": 9,
+     "first_class": 8
+    },
+    "score": 7.7,
+    "comment": "This should work: `concentrate/...` is recognized as a provider, routed through the OpenAI-compatible completion class, and injects the Concentrate base URL plus `CONCENTRATE_API_KEY`. It is not fully first-class because there are no docs/tests/model catalog updates beyond code wiring, and the added helper is unused duplication."
+   }
+  },
+  {
+   "t": 38.95,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "20261201-160400-v5: 7.7 -> 7.7 (4257 -> 4453 chars)"
+  },
+  {
+   "t": 42.37,
+   "agent": "judge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "8.0/10",
+   "model": "gpt-5.4",
+   "input_tokens": 2966,
+   "output_tokens": 124,
+   "latency_s": 3.06,
+   "data": {
+    "breakdown": {
+     "correctness": 8,
+     "minimality": 8,
+     "idiomatic": 7,
+     "usability": 8,
+     "safety": 9,
+     "first_class": 8
+    },
+    "score": 8.0,
+    "comment": "This looks likely to work: it adds a named `concentrate` provider, forces the correct base URL, and sources `CONCENTRATE_API_KEY` instead of reusing OpenAI credentials. The main concern is whether overriding `_get_native_provider` in `LLM` matches the existing routing architecture exactly, since the patch only wires OpenAI and Concentrate in that method."
+   }
+  },
+  {
+   "t": 42.37,
+   "agent": "rejudge",
+   "kind": "result",
+   "repo": "crewAIInc/crewAI",
+   "round": null,
+   "summary": "20261201-160403-v2: 5.8 -> 8.0 (4238 -> 5510 chars)"
+  }
+ ]
+}

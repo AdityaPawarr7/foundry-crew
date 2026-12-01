@@ -1,0 +1,94 @@
+ aider/args.py   |  4 +++
+ aider/llm.py    |  4 +++
+ aider/main.py   |  8 ++++++
+ aider/models.py | 81 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 97 insertions(+)
+
+ if model.startswith("concentrate/"):
++            short = model[len("concentrate/"):]
++            if short in CONCENTRATE_MODELS or short == "auto":
++                return {
++                    "max_input_tokens": 128000,
++                    "max_output_tokens": 16384,
++                    "max_tokens": 128000,
++                    "input_cost_per_token": 0.000003,
++                    "output_cost_per_token": 0.000015,
++                    "litellm_provider": "openai",
++                    "mode": "chat",
++                }
++
+         # Ensure cache is loaded before checking content
+         self._load_cache()
+ 
+@@ -249,6 +286,11 @@ class ModelInfoManager:
+     def get_model_info(self, model):
+         cached_info = self.get_model_from_cached_json_db(model)
+ 
++        # For Concentrate models, skip litellm lookup (it won't know them)
++        # and return the cached/default info directly.
++        if model.startswith("concentrate/"):
++            return cached_info
++
+         litellm_info = None
+         if litellm._lazy_module or not cached_info:
+             try:
+@@ -383,6 +425,28 @@ class Model(ModelSettings):
+             self.reasoning_tag = self.remove_reasoning
+ 
+     def configure_model_settings(self, model):
++        # For Concentrate models, inject extra_params so litellm routes correctly
++        # to https://api.concentrate.ai/v1 using the CONCENTRATE_API_KEY.
++        # We rewrite self.name to "openai/<bare_model>" so litellm uses its
++        # OpenAI-compatible code path with the custom api_base.
++        if model.startswith("concentrate/"):
++            concentrate_key = os.environ.get("CONCENTRATE_API_KEY")
++            concentrate_base = os.environ.get(
++                "CONCENTRATE_API_BASE", "https://api.concentrate.ai/v1"
++            )
++            # Strip the 'concentrate/' prefix to get the bare model name
++            bare_model = model[len("concentrate/"):]
++            # Set routing info in extra_params; litellm will use api_base and
++            # api_key from extra_params when making the call.
++            self.extra_params = self.extra_params or {}
++            self.extra_params["api_base"] = concentrate_base
++            if concentrate_key:
++                self.extra_params["api_key"] = concentrate_key
++            # Rewrite self.name so litellm treats it as an openai-compatible call
++            # with a custom base URL. "openai/<bare_model>" tells litellm to use
++            # the OpenAI provider path.
++            self.name = f"openai/{bare_model}"
++
+         # Look for exact model match
+         exact_match = False
+         for ms in MODEL_SETTINGS:
+@@ -435,6 +499,15 @@ class Model(ModelSettings):
+                 self.accepts_settings.append("reasoning_effort")
+ 
+     def apply_generic_model_settings(self, model):
++        if model.startswith("concentrate/"):
++            # Concentrate AI: OpenAI-compatible provider at https://api.concentrate.ai/v1
++            # Use sensible defaults for all Concentrate models.
++            self.edit_format = "diff"
++            self.use_repo_map = True
++            self.reminder = "sys"
++            self.weak_model_name = "concentrate/auto"
++            return  # <--
++
+         if "/o3-mini" in model:
+             self.edit_format = "diff"
+             self.use_repo_map = True
+@@ -741,6 +814,14 @@ class Model(ModelSettings):
+             return dict(keys_in_environment=[var], missing_keys=[])
+ 
+     def validate_environment(self):
++        # Concentrate models: check for CONCENTRATE_API_KEY
++        if self.name.startswith("openai/") and hasattr(self, "_concentrate_original_name"):
++            key = os.environ.get("CONCENTRATE_API_KEY")
++            if key:
++                return {"keys_in_environment": ["CONCENTRATE_API_KEY"], "missing_keys": []}
++            else:
++                return {"keys_in_environment": [], "missing_keys": ["CONCENTRATE_API_KEY"]}
++
+         res = self.fast_validate_environment()
+         if res:
+             return res

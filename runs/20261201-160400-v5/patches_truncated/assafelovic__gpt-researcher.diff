@@ -1,0 +1,57 @@
+ .env.example                                | 14 ++++++++++++++
+ gpt_researcher/llm_provider/generic/base.py | 10 ++++++++++
+ 2 files changed, 24 insertions(+)
+
+diff --git a/.env.example b/.env.example
+index add50b7..892d34b 100644
+--- a/.env.example
++++ b/.env.example
+@@ -96,6 +96,20 @@ NCBI_API_KEY=
+ # STRATEGIC_TOKEN_LIMIT=16000
+ GROUNDROUTE_API_KEY=
+ 
++# Concentrate (https://concentrate.ai) - unified OpenAI-compatible gateway
++# Supports models from OpenAI, Anthropic, Google and more via a single API key.
++# Available model ids: auto, gpt-4.1, gpt-4.1-mini, gpt-5.4, gpt-5.4-mini,
++#   gpt-5.4-nano, gpt-5.4-pro, claude-sonnet-4-5, claude-sonnet-4-6,
++#   claude-haiku-4-5, claude-sonnet-5, claude-sonnet-5-5, claude-haiku-5-5,
++#   gemini-2.5-pro, gemini-2.5-flash, gemini-2.5-flash-lite
++CONCENTRATE_API_KEY=
++# Optional: override the Concentrate base URL (must end with /v1)
++# CONCENTRATE_BASE_URL=https://api.concentrate.ai/v1
++# Usage examples:
++# FAST_LLM=concentrate:auto
++# SMART_LLM=concentrate:gpt-4.1
++# STRATEGIC_LLM=concentrate:gemini-2.5-pro
++
+ # --- URL safety (added with the SSRF guard) ---
+ # Scraped URLs are resolved and rejected when they point at private, loopback,
+ # link-local or cloud-metadata addresses. If you deliberately research internal
+diff --git a/gpt_researcher/llm_provider/generic/base.py b/gpt_researcher/llm_provider/generic/base.py
+index 179c7c5..703dd61 100644
+--- a/gpt_researcher/llm_provider/generic/base.py
++++ b/gpt_researcher/llm_provider/generic/base.py
+@@ -45,6 +45,7 @@ _SUPPORTED_PROVIDERS = {
+     "minimax_anthropic",
+     "atlascloud",
+     "nebius",
++    "concentrate",
+ }
+ 
+ NO_SUPPORT_TEMPERATURE_MODELS = [
+@@ -422,6 +423,15 @@ class GenericLLMProvider:
+                      openai_api_key=os.environ["NEBIUS_API_KEY"],
+                      **kwargs
+                 )
++        elif provider == "concentrate":
++            _check_pkg("langchain_openai")
++            from langchain_openai import ChatOpenAI
++
++            # CONCENTRATE_BASE_URL overrides the default endpoint
++            llm = ChatOpenAI(openai_api_base=os.getenv("CONCENTRATE_BASE_URL", 'https://api.concentrate.ai/v1'),
++                     openai_api_key=os.environ["CONCENTRATE_API_KEY"],
++                     **kwargs
++                )
+         elif provider == 'netmind':
+             _check_pkg("langchain_netmind")
+             from langchain_netmind import ChatNetmind

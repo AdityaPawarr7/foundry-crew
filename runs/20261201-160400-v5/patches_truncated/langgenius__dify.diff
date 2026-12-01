@@ -1,0 +1,147 @@
+ .../model_providers/concentrate/__init__.py        |  0
+ .../concentrate/_assets/icon_l_en.png              |  0
+ .../concentrate/_assets/icon_s_en.png              |  0
+ .../model_providers/concentrate/concentrate.yaml   | 40 +++++++++++
+ .../model_providers/concentrate/llm/__init__.py    |  0
+ .../model_providers/concentrate/llm/auto.yaml      | 28 ++++++++
+ .../concentrate/llm/claude-haiku-4-5.yaml          | 28 ++++++++
+ .../concentrate/llm/claude-haiku-5-5.yaml          | 28 ++++++++
+ .../concentrate/llm/claude-sonnet-4-5.yaml         | 28 ++++++++
+ .../concentrate/llm/claude-sonnet-4-6.yaml         | 28 ++++++++
+ .../concentrate/llm/claude-sonnet-5-5.yaml         | 28 ++++++++
+ .../concentrate/llm/claude-sonnet-5.yaml           | 28 ++++++++
+ .../concentrate/llm/gemini-2.5-flash-lite.yaml     | 28 ++++++++
+ .../concentrate/llm/gemini-2.5-flash.yaml          | 28 ++++++++
+ .../concentrate/llm/gemini-2.5-pro.yaml            | 28 ++++++++
+ .../concentrate/llm/gpt-4.1-mini.yaml              | 28 ++++++++
+ .../model_providers/concentrate/llm/gpt-4.1.yaml   | 28 ++++++++
+ .../concentrate/llm/gpt-5.4-mini.yaml              | 28 ++++++++
+ .../concentrate/llm/gpt-5.4-nano.yaml              | 28 ++++++++
+ .../concentrate/llm/gpt-5.4-pro.yaml               | 28 ++++++++
+ .../model_providers/concentrate/llm/gpt-5.4.yaml   | 28 ++++++++
+ .../model_providers/concentrate/llm/llm.py         | 77 ++++++++++++++++++++++
+ 22 files changed, 565 insertions(+)
+
+   use_template: stream
++pricing:
++  input: '10.0'
++  output: '30.0'
++  unit: '0.000001'
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4.yaml b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4.yaml
+new file mode 100644
+index 00000000..733f2927
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/gpt-5.4.yaml
+@@ -0,0 +1,28 @@
++model: gpt-5.4
++label:
++  en_US: GPT-5.4
++  zh_Hans: GPT-5.4
++model_type: llm
++features:
++  - multi-tool-call
++  - stream-tool-call
++model_properties:
++  mode: chat
++  context_size: 128000
++parameter_rules:
++  - name: temperature
++    use_template: temperature
++  - name: top_p
++    use_template: top_p
++  - name: max_tokens
++    use_template: max_tokens
++    default: 4096
++    min: 1
++    max: 16384
++  - name: stream
++    use_template: stream
++pricing:
++  input: '5.0'
++  output: '15.0'
++  unit: '0.000001'
++  currency: USD
+diff --git a/api/core/model_runtime/model_providers/concentrate/llm/llm.py b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
+new file mode 100644
+index 00000000..f89f717b
+--- /dev/null
++++ b/api/core/model_runtime/model_providers/concentrate/llm/llm.py
+@@ -0,0 +1,77 @@
++from __future__ import annotations
++
++import os
++from typing import Any
++
++from core.model_runtime.model_providers.openai_api_compatible.llm.llm import OAIAPICompatLargeLanguageModel
++
++
++CONCENTRATE_API_BASE = "https://api.concentrate.ai/v1"
++
++
++class ConcentrateLargeLanguageModel(OAIAPICompatLargeLanguageModel):
++    """Concentrate LLM provider – OpenAI-compatible gateway.
++
++    Credential key: ``concentrate_api_key``.
++    Falls back to the ``CONCENTRATE_API_KEY`` environment variable when the
++    credential is absent (useful for system-level / self-hosted deployments).
++    """
++
++    def _resolve_credentials(self, credentials: dict[str, Any]) -> dict[str, Any]:
++        """Normalise credentials into the shape OAIAPICompatLargeLanguageModel expects."""
++        creds = dict(credentials)
++        api_key = creds.get("concentrate_api_key") or os.environ.get("CONCENTRATE_API_KEY", "")
++        creds["api_key"] = api_key
++        creds.setdefault("endpoint_url", CONCENTRATE_API_BASE)
++        return creds
++
++    # ------------------------------------------------------------------
++    # Override every public entry-point so credentials are always resolved
++    # before being forwarded to the parent implementation.
++    # ------------------------------------------------------------------
++
++    def validate_credentials(self, model: str, credentials: dict[str, Any]) -> None:
++        return super().validate_credentials(model, self._resolve_credentials(credentials))
++
++    def invoke(
++        self,
++        model: str,
++        credentials: dict[str, Any],
++        prompt_messages: list,
++        model_parameters: dict[str, Any] | None = None,
++        tools: list | None = None,
++        stop: list[str] | None = None,
++        stream: bool = True,
++        user: str | None = None,
++    ):
++        return super().invoke(
++            model=model,
++            credentials=self._resolve_credentials(credentials),
++            prompt_messages=prompt_messages,
++            model_parameters=model_parameters or {},
++            tools=tools,
++            stop=stop,
++            stream=stream,
++            user=user,
++        )
++
++    def get_num_tokens(
++        self,
++        model: str,
++        credentials: dict[str, Any],
++        prompt_messages: list,
++        tools: list | None = None,
++    ) -> int:
++        return super().get_num_tokens(
++            model=model,
++            credentials=self._resolve_credentials(credentials),
++            prompt_messages=prompt_messages,
++            tools=tools,
++        )
++
++    def get_customizable_model_schema(
++        self,
++        model: str,
++        credentials: dict[str, Any],
++    ):
++        return super().get_customizable_model_schema(model, self._resolve_credentials(credentials))
